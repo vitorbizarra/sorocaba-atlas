@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { AtlasData, Risco } from "@/lib/types";
-import { CAMADAS, SEM_DADO, TEMAS, escala, formata, semAcento } from "@/lib/camadas";
+import { CAMADAS, PADRAO, SEM_DADO, TEMAS, escala, formata, semAcento } from "@/lib/camadas";
 import Bairro from "./Bairro";
 import Sobre from "./Sobre";
 
@@ -13,7 +13,7 @@ export default function Atlas() {
   const [dados, setDados] = useState<AtlasData | null>(null);
   const [riscos, setRiscos] = useState<Risco[]>([]);
   const [erro, setErro] = useState(false);
-  const [camada, setCamada] = useState("populacao");
+  const [camada, setCamada] = useState(PADRAO);
   const [bairro, setBairro] = useState<string | null>(null);
   const [inundacao, setInundacao] = useState(false);
   const [risco, setRisco] = useState(false);
@@ -50,7 +50,7 @@ export default function Atlas() {
   useEffect(() => {
     if (!dados) return;
     const q = new URLSearchParams();
-    if (camada !== "populacao") q.set("camada", camada);
+    if (camada !== PADRAO) q.set("camada", camada);
     if (bairro) q.set("bairro", bairro);
     if (crescente) q.set("ordem", "menor");
     history.replaceState(null, "", q.size ? `?${q}` : location.pathname);

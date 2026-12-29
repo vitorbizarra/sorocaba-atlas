@@ -20,8 +20,8 @@ export const TEMAS: Tema[] = [
   {
     id: "pessoas", nome: "Pessoas", rampa: AZUL,
     camadas: [
-      { id: "populacao", nome: "População", formato: "inteiro", explica: "Moradores contados no Censo 2022." },
       { id: "densidade", nome: "Densidade", formato: "inteiro", explica: "Moradores por km²." },
+      { id: "populacao", nome: "População", formato: "inteiro", explica: "Moradores contados no Censo 2022." },
       { id: "idade_mediana", nome: "Idade mediana", formato: "decimal", explica: "Metade dos moradores é mais nova e metade é mais velha. Estimada a partir das faixas etárias." },
       { id: "criancas", nome: "Crianças até 14 anos", formato: "pct", explica: "Parcela dos moradores com até 14 anos." },
       { id: "idosos", nome: "Idosos, 60 anos ou mais", formato: "pct", explica: "Parcela dos moradores com 60 anos ou mais." },
@@ -80,6 +80,9 @@ export const TEMAS: Tema[] = [
     ],
   },
 ];
+
+/** Camada que abre o site. */
+export const PADRAO = TEMAS[0].camadas[0].id;
 
 export const CAMADAS = Object.fromEntries(TEMAS.flatMap((t) => t.camadas.map((c) => [c.id, { ...c, tema: t }])));
 
