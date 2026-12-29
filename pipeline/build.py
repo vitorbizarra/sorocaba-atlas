@@ -3,7 +3,7 @@
 uso: python pipeline/build.py <pasta_dos_dados_brutos>
 As fontes e os links estão em pipeline/README.md.
 """
-import difflib, glob, json, re, sys, unicodedata, warnings
+import difflib, json, re, sys, unicodedata, warnings
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -17,6 +17,14 @@ RAW = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "public" / "data"
 MUN = "3552205"
 UTM = 31983
+
+
+def acha(padrao):
+    """Arquivo mais recente que casa com o padrão: o IBGE põe a data da revisão no nome."""
+    achados = sorted(RAW.glob(padrao))
+    if not achados:
+        sys.exit(f"Falta {RAW / padrao}. Rode antes: python pipeline/baixa.py {RAW}")
+    return achados[-1]
 
 
 def norm(s):
@@ -36,8 +44,8 @@ def norm(s):
 st = gpd.read_file(RAW / "sorocaba_setores.gpkg")[["CD_SETOR", "SITUACAO", "geometry"]].to_crs(UTM)
 st["geometry"] = shapely.make_valid(st.geometry.values)
 
-cn = pd.read_csv(RAW / "cnefe/3552205_SOROCABA.csv", sep=";", dtype=str,
-                 usecols=["DSC_LOCALIDADE", "COD_ESPECIE", "LATITUDE", "LONGITUDE", "NV_GEO_COORD"])
+cn = pd.read_csv(acha("cnefe/3552205_SOROCABA.*"), sep=";", dtype=str,
+                 usecols=["DSC_LOCALIDADE", "NOM_TIPO_SEGLOGR", "NOM_TITULO_SEGLOGR", "NOM_SEGLOGR", "NUM_ENDERECO", "COD_ESPECIE", "LATITUDE", "LONGITUDE"])
 cn = gpd.GeoDataFrame(cn, geometry=gpd.points_from_xy(cn.LONGITUDE.astype(float), cn.LATITUDE.astype(float)), crs=4674).to_crs(UTM)
 cn = cn.sjoin(st[["CD_SETOR", "geometry"]], predicate="within").drop(columns="index_right")
 cn["loc"] = cn.DSC_LOCALIDADE.map(norm)
@@ -74,7 +82,7 @@ def chave(nome, numeral=False):
     return " ".join(sorted(t for t in nome.split() if t not in GENERICO and (numeral or t not in NUMERAL)))
 
 
-lot = gpd.read_file(RAW / "lot/Loteamentos.shp").to_crs(UTM)
+lot = gpd.read_file(acha("lot/*.shp")).to_crs(UTM)
 lot = lot.rename(columns={lot.columns[1]: "nome"}).dropna(subset=["nome"])[["nome", "geometry"]]
 lot["geometry"] = shapely.make_valid(lot.geometry.values)
 lot["nome"] = lot.nome.map(norm)
@@ -133,7 +141,7 @@ def recorte(path, key):
     return pd.read_csv(c, sep=";", dtype=str, encoding="utf8")
 
 
-basico = recorte(RAW / "ag/Agregados_por_setores_basico_BR_20260520.zip", "CD_SETOR").set_index("CD_SETOR")
+basico = recorte(acha("ag/*_basico_BR*.zip"), "CD_SETOR").set_index("CD_SETOR")
 pop_setor = pd.to_numeric(basico.v0001, errors="coerce").fillna(0)
 st["pop"] = st.CD_SETOR.map(pop_setor).fillna(0)
 st["bairro"] = st.CD_SETOR.map(dom)
@@ -226,7 +234,8 @@ cn["b"] = cn.CD_SETOR.map(s2b)
 # ---------------------------------------------------------------- nomes com acento
 words = defaultdict(Counter)
 osm = json.load(open(RAW / "osm_places.json", encoding="utf8"))["elements"]
-crime_files = sorted(glob.glob(str(RAW / "ssp/s2*.csv")))
+acha("ssp/*.csv")
+crime_files = sorted(RAW.glob("ssp/*.csv"))
 cr = []
 for f in crime_files:
     d = pd.read_csv(f, dtype=str)
@@ -265,15 +274,14 @@ def agg(path, cols, key):
 
 
 demo_cols = [f"V0{i}" for i in range(1006, 1042)]
-A = RAW / "ag"
 parts = [
-    agg(A / "Agregados_por_setores_demografia_BR.zip", demo_cols, "CD_setor"),
-    agg(A / "Agregados_por_setores_alfabetizacao_BR.zip", ["V00900", "V00901"], "CD_setor"),
-    agg(A / "Agregados_por_setores_caracteristicas_domicilio1_BR_20261021.zip", ["V00001", "V00047", "V00048", "V00049"], "setor"),
-    agg(A / "Agregados_por_setores_caracteristicas_domicilio2_BR_20250417.zip", ["V00111", "V00309", "V00310", "V00397", "V00398"], "setor"),
-    agg(glob.glob(str(RAW / "ent/*dom*BR.zip"))[0],
+    agg(acha("ag/*_demografia_BR*.zip"), demo_cols, "CD_setor"),
+    agg(acha("ag/*_alfabetizacao_BR*.zip"), ["V00900", "V00901"], "CD_setor"),
+    agg(acha("ag/*_domicilio1_BR*.zip"), ["V00001", "V00047", "V00048", "V00049"], "setor"),
+    agg(acha("ag/*_domicilio2_BR*.zip"), ["V00111", "V00309", "V00310", "V00397", "V00398"], "setor"),
+    agg(acha("ent/*_domic*_BR*.zip"),
         ["V05006", "V05007", "V05009", "V05010", "V05015", "V05016", "V05021", "V05022", "V05027", "V05028", "V05030", "V05031", "V05032", "V05033"], "CD_setor"),
-    agg(RAW / "renda/Agregados_por_setores_renda_responsavel_BR.csv", ["V06001", "V06004"], "CD_SETOR"),
+    agg(acha("renda/*_renda_responsavel_BR*"), ["V06001", "V06004"], "CD_SETOR"),
     basico[["v0001", "v0002", "v0003", "v0007", "v0008", "v0009"]].apply(pd.to_numeric, errors="coerce"),
 ]
 c = pd.concat([p[~p.index.duplicated()] for p in parts], axis=1).reindex(st.CD_SETOR)

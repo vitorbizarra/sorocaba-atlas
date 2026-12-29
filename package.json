@@ -8,7 +8,8 @@
     "prebuild": "node scripts/copia-worker.mjs",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dados": "python pipeline/baixa.py pipeline/raw && python pipeline/build.py pipeline/raw"
   },
   "repository": {
     "type": "git",

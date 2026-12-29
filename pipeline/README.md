@@ -1,23 +1,27 @@
 # Como os dados são gerados
 
-`build.py` lê as fontes brutas e escreve os cinco arquivos de `public/data`.
-
 ```bash
-pip install geopandas pyogrio shapely pandas
-python pipeline/ssp_filtra.py SPDadosCriminais_2025.xlsx sheet2 raw/ssp/s25a.csv   # uma vez por aba
-python pipeline/build.py raw
+pip install -r pipeline/requirements.txt
+npm run dados   # baixa as fontes em pipeline/raw e recria public/data
+npm test        # confere o resultado
 ```
+
+São cerca de 750 MB na primeira vez. Depois, `baixa.py` só busca o que mudou de tamanho no servidor de origem, em geral as planilhas de crimes. Para ver o que seria baixado, rode `python pipeline/baixa.py pipeline/raw --confere`.
+
+- `baixa.py` encontra e baixa as fontes, e recorta Sorocaba dos arquivos grandes.
+- `ssp_filtra.py` tira das planilhas da SSP só as linhas de Sorocaba.
+- `build.py` lê as fontes e escreve os cinco arquivos de `public/data`.
 
 ## Fontes
 
 | Pasta em `raw/` | Conteúdo | Origem |
 | --- | --- | --- |
-| `sorocaba_setores.gpkg` | Setores censitários de SP, só `CD_MUN = 3552205` | [IBGE, malha 2022](https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/setores/) |
+| `setores/` e `sorocaba_setores.gpkg` | Setores censitários de SP e o recorte de `CD_MUN = 3552205` | [IBGE, malha 2022](https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/setores/) |
 | `ag/` | Agregados por setor: básico, demografia, alfabetização, domicílio 1 e 2 | [IBGE, Censo 2022](https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/) |
 | `renda/` | Rendimento do responsável por setor | [IBGE](https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/) |
 | `ent/` | Entorno dos domicílios (árvores, calçada, bueiro) | [IBGE](https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Caracteristicas_urbanisticas_do_entorno_dos_domicilios/Agregados_por_Setor_csv/) |
-| `cnefe/` | Cadastro de endereços, `3552205_SOROCABA.csv` | [IBGE, CNEFE](https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/35_SP/) |
-| `ssp/` | Boletins de Sorocaba, uma planilha CSV por aba | [SSP-SP](https://www.ssp.sp.gov.br/estatistica/consultas) |
+| `cnefe/` | Cadastro de endereços: nomes de bairro, ruas e estabelecimentos | [IBGE, CNEFE](https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/35_SP/) |
+| `ssp/` | Planilhas de boletins do ano atual e do anterior, e um CSV de Sorocaba por aba | [SSP-SP](https://www.ssp.sp.gov.br/estatistica/consultas) |
 | `sgb/` | `inundacao.geojson` e `risco.geojson` | [SGB, `gestaoterritorial/inundacao` e `gestaoterritorial/risco`](https://geoportal.sgb.gov.br/server/rest/services/gestaoterritorial) |
 | `lot/` | Loteamentos, usados nos limites dos bairros e para reconhecer nomes nos boletins | [Prefeitura de Sorocaba](https://planejamento.sorocaba.sp.gov.br/mapas-camadas-simples-consulta/) |
 | `osm_places.json` | Nomes de bairros com acento | OpenStreetMap, via Overpass |
