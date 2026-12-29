@@ -78,8 +78,18 @@ dom = {s: max(c, key=c.get) for s, c in cand.items()}
 for _ in range(3):  # em setores divididos, prefere o bairro que também aparece ao lado
     dom = {s: max(c, key=lambda k: c[k] + (0.25 if any(dom.get(v) == k for v in neigh[s]) else 0)) for s, c in cand.items()}
 
-basico = pd.read_csv(RAW / "ag/Agregados_por_setores_basico_BR_20260520.zip", sep=";", dtype=str, encoding="latin1")
-basico = basico[basico.CD_MUN == MUN].set_index("CD_SETOR")
+def recorte(path, key):
+    """Linhas de Sorocaba de um arquivo nacional do IBGE, guardadas em cache/ porque o original demora a ler."""
+    path = Path(path)
+    c = RAW / "cache" / (path.name + ".csv")
+    if not c.exists() or c.stat().st_mtime < path.stat().st_mtime:
+        c.parent.mkdir(exist_ok=True)
+        df = pd.concat(d[d[key].str.startswith(MUN)] for d in pd.read_csv(path, sep=";", dtype=str, encoding="latin1", chunksize=100_000))
+        df.to_csv(c, sep=";", index=False, encoding="utf8")
+    return pd.read_csv(c, sep=";", dtype=str, encoding="utf8")
+
+
+basico = recorte(RAW / "ag/Agregados_por_setores_basico_BR_20260520.zip", "CD_SETOR").set_index("CD_SETOR")
 pop_setor = pd.to_numeric(basico.v0001, errors="coerce").fillna(0)
 st["pop"] = st.CD_SETOR.map(pop_setor).fillna(0)
 st["bairro"] = st.CD_SETOR.map(dom)
@@ -190,8 +200,7 @@ def pretty(n):
 
 # ---------------------------------------------------------------- Censo por bairro
 def agg(path, cols, key):
-    df = pd.read_csv(path, sep=";", dtype=str, encoding="latin1", usecols=[key] + cols)
-    df = df[df[key].str.startswith(MUN)].set_index(key)
+    df = recorte(path, key)[[key] + cols].set_index(key)
     return df.apply(lambda s: pd.to_numeric(s.str.replace(",", "."), errors="coerce"))
 
 
