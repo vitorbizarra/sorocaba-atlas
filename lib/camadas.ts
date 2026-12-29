@@ -99,7 +99,7 @@ export function formata(v: number | null | undefined, f: Formato): string {
   if (v === null || v === undefined) return "sem dado";
   if (f === "inteiro") return n0.format(v);
   if (f === "decimal") return v > 0 && v < 0.05 ? "menos de 0,1" : n1.format(v);
-  if (f === "pct") return n1.format(v) + "%";
+  if (f === "pct") return (v > 0 && v < 0.05 ? "menos de 0,1" : n1.format(v)) + "%";
   if (f === "reais") return "R$ " + n0.format(v);
   return (v > 0 ? "+" : v < 0 ? "−" : "") + n0.format(Math.abs(v)) + "%";
 }
