@@ -19,7 +19,7 @@ export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasDa
     <article className="bairro">
       <button type="button" className="link" onClick={aoFechar}>Voltar à lista de bairros</button>
       <div className="titulo"><h2>{b.nome}</h2><p><Num>{`${formata(b.populacao, "inteiro")} moradores`}</Num></p></div>
-      <Destaques b={b} itens={itens} />
+      <Destaques b={b} itens={itens} meta={dados.meta} />
       <label className="comparar">Comparar com
         <select value={com} onChange={(e) => setCom(e.target.value)}>
           <option value="">Sorocaba inteira</option>

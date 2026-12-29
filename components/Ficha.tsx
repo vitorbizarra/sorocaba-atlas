@@ -1,16 +1,16 @@
 import type { Lugar, Meta, Risco } from "@/lib/types";
 import { CAMADAS, formata, mostra } from "@/lib/camadas";
 import { unidade, type Destaque } from "@/lib/destaques";
-import { mesesComparados, periodo } from "@/lib/periodo";
+import { mesesComparados, periodo, quando } from "@/lib/periodo";
 import { BarrasCrimes, Mensal, Periodos, Piramide } from "./Graficos";
 import Num from "./Num";
 
-export function Destaques({ b, itens }: { b: Lugar; itens: Destaque[] }) {
+export function Destaques({ b, itens, meta }: { b: Lugar; itens: Destaque[]; meta: Meta }) {
   if (!itens.length) return null;
   return (
     <ul className="destaques">
       {itens.map((d) => (
-        <li key={d.k}><strong>{CAMADAS[d.k].nome}: <Num>{formata(b[d.k] as number | null, CAMADAS[d.k].formato) + unidade(d.k)}</Num></strong> {d.lugar === 1 ? "" : `${d.lugar}º `}{d.alto ? "maior" : "menor"} valor entre {d.total} bairros</li>
+        <li key={d.k}><strong>{CAMADAS[d.k].nome}: <Num>{formata(b[d.k] as number | null, CAMADAS[d.k].formato) + unidade(d.k)}</Num></strong> {d.lugar === 1 ? "" : `${d.lugar}º `}{d.alto ? "maior" : "menor"} valor entre {d.total} bairros ({quando(CAMADAS[d.k], meta)})</li>
       ))}
     </ul>
   );
@@ -32,6 +32,7 @@ export default function Ficha({ b, outro, nomeOutro, meta, riscos, titulo: Titul
     <>
       <section>
         <Titulo className="secao">Quem mora aqui</Titulo>
+        <p className="nota">Censo 2022.</p>
         <Piramide b={b} />
         <table>{cabeca}<tbody>{["idade_mediana", "criancas", "idosos", "pct_mulheres", "densidade", "alfabetizacao"].map(linha)}</tbody></table>
       </section>
@@ -58,6 +59,7 @@ export default function Ficha({ b, outro, nomeOutro, meta, riscos, titulo: Titul
 
       <section>
         <Titulo className="secao">Alagamento e risco</Titulo>
+        <p className="nota">Moradias e bueiros são do Censo 2022. As manchas de inundação vêm do relevo e não têm período.</p>
         <p>{(v("inund_dom_n") ?? 0) > 0
           ? `${formata(v("inund_dom_n"), "inteiro")} domicílios ficam em área com chance alta ou média de inundação.`
           : (v("inund_area") ?? 0) > 0 ? "Parte do bairro é inundável, mas nenhum domicílio foi localizado dentro da mancha." : "Nenhuma parte do bairro está nas manchas de inundação alta ou média."}</p>
@@ -73,11 +75,13 @@ export default function Ficha({ b, outro, nomeOutro, meta, riscos, titulo: Titul
 
       <section>
         <Titulo className="secao">Renda e moradia</Titulo>
+        <p className="nota">Censo 2022.</p>
         <table>{cabeca}<tbody>{["renda", "moradores_dom", "apartamentos", "vagos", "obras"].map(linha)}</tbody></table>
       </section>
 
       <section>
         <Titulo className="secao">Estrutura e serviços</Titulo>
+        <p className="nota">Censo 2022.</p>
         <table>{cabeca}<tbody>{["arvores", "calcada", "rampa", "onibus", "esgoto", "escolas", "saude", "templos", "comercio"].map(linha)}</tbody></table>
       </section>
     </>

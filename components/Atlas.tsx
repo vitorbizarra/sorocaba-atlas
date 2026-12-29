@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { AtlasData, Risco } from "@/lib/types";
 import { CAMADAS, INUNDACAO, PADRAO, RISCO, TEMAS, escala, mostra, semAcento } from "@/lib/camadas";
-import { comPeriodo } from "@/lib/periodo";
+import { comPeriodo, quando } from "@/lib/periodo";
 import { procura, type Ruas } from "@/lib/ruas";
 import Bairro from "./Bairro";
 import Legenda from "./Legenda";
@@ -131,6 +131,7 @@ export default function Atlas() {
         </fieldset>
         <div className="legenda" role="group" aria-label={`Legenda: ${texto(c.nome)}`}>
           <p>{texto(c.explica)}</p>
+          {dados && <p>Período: {quando(c, dados.meta)}.</p>}
           {esc && <Legenda escala={esc} camada={c} />}
         </div>
         <div className="sobreposicoes">
@@ -160,7 +161,7 @@ export default function Atlas() {
                 <h2>{texto(c.nome)}</h2>
                 <button type="button" className="link" onClick={() => setCrescente(!crescente)}>{crescente ? "Menor primeiro" : "Maior primeiro"}</button>
               </div>
-              {dados && !c.divergente && <p className="nota">Sorocaba: <Num>{mostra(camada, dados.cidade[camada] as number | null)}</Num></p>}
+              {dados && !c.divergente && <p className="nota">Sorocaba: <Num>{mostra(camada, dados.cidade[camada] as number | null)}</Num> ({quando(c, dados.meta)})</p>}
             </div>
             <ol className="lista">
               {visiveis.map((l) => (

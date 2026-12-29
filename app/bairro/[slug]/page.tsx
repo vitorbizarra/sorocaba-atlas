@@ -33,7 +33,7 @@ export default async function Page({ params }: Props) {
       <div className="titulo"><h1>{b.nome}</h1><p><Num>{`${formata(b.populacao, "inteiro")} moradores`}</Num></p></div>
       <p>{resumo(b)}</p>
       <p className="acoes"><Link className="botao" href={`/?bairro=${slug}`}>Ver no mapa</Link></p>
-      <Destaques b={b} itens={destaques(dados, slug)} />
+      <Destaques b={b} itens={destaques(dados, slug)} meta={dados.meta} />
       <Ficha b={b} outro={dados.cidade} nomeOutro="Sorocaba" meta={dados.meta} riscos={(await riscos()).filter((r) => r.bairro === slug)} titulo="h2" />
       {!!b.vizinhos?.length && (
         <section>

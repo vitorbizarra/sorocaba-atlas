@@ -39,7 +39,7 @@ export const TEMAS: Tema[] = [
     id: "pessoas", nome: "Pessoas", rampa: AMEIXA,
     camadas: [
       { id: "densidade", nome: "Densidade", formato: "inteiro", explica: "Moradores por km²." },
-      { id: "populacao", nome: "População", formato: "inteiro", conta: true, explica: "Moradores contados no Censo 2022." },
+      { id: "populacao", nome: "População", formato: "inteiro", conta: true, explica: "Total de moradores do bairro." },
       { id: "idade_mediana", nome: "Idade mediana", formato: "decimal", explica: "Metade dos moradores é mais nova e metade é mais velha. Estimada a partir das faixas etárias." },
       { id: "criancas", nome: "Crianças até 14 anos", formato: "pct", explica: "Parcela dos moradores com até 14 anos." },
       { id: "idosos", nome: "Idosos, 60 anos ou mais", formato: "pct", explica: "Parcela dos moradores com 60 anos ou mais." },
@@ -69,7 +69,7 @@ export const TEMAS: Tema[] = [
       { id: "inund_dom", nome: "Moradias em área inundável", formato: "pct", explica: "Domicílios dentro das manchas de suscetibilidade alta ou média à inundação." },
       { id: "inund_dom_n", nome: "Número de moradias em risco de inundação", formato: "inteiro", conta: true, explica: "Domicílios dentro das manchas de suscetibilidade alta ou média." },
       { id: "inund_area", nome: "Território inundável", formato: "pct", explica: "Parte da área do bairro com suscetibilidade alta ou média à inundação." },
-      { id: "risco_setores", nome: "Áreas de risco mapeadas", formato: "inteiro", conta: true, explica: "Áreas de risco alto ou muito alto (inundação, deslizamento, erosão) vistoriadas em 2023." },
+      { id: "risco_setores", nome: "Áreas de risco mapeadas", formato: "inteiro", conta: true, explica: "Áreas de risco alto ou muito alto (inundação, deslizamento, erosão) vistoriadas em campo." },
       { id: "bueiro", nome: "Ruas com bueiro", formato: "pct", explica: "Domicílios em trecho de rua com bueiro ou boca de lobo." },
     ],
   },
@@ -80,7 +80,7 @@ export const TEMAS: Tema[] = [
       { id: "moradores_dom", nome: "Moradores por domicílio", formato: "decimal", explica: "Média de pessoas em cada domicílio ocupado." },
       { id: "apartamentos", nome: "Apartamentos", formato: "pct", explica: "Domicílios ocupados que são apartamentos." },
       { id: "vagos", nome: "Domicílios vagos", formato: "pct", explica: "Domicílios sem morador na data do Censo." },
-      { id: "obras", nome: "Endereços em obra", formato: "pct", explica: "Edificações em construção em relação ao total de moradias, em 2022." },
+      { id: "obras", nome: "Endereços em obra", formato: "pct", explica: "Edificações em construção em relação ao total de moradias." },
     ],
   },
   {
