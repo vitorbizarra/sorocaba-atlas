@@ -46,7 +46,7 @@ ALIAS = {
     "PARQUE VITORIA REGIA": "VITORIA REGIA", "LARANJEIRAS": "PARQUE DAS LARANJEIRAS",
     "VILA MINEIRAO": "MINEIRAO", "SAO MARCOS": "JARDIM SAO MARCOS", "JARDIM ITANGUA": "ITANGUA",
     "HABITETO": "CONJUNTO ANA PAULA ELEUTERIO", "VILA NOVA SOROCABA": "NOVA SOROCABA",
-    "JARDIM IPANEMA VILLE": "IPANEMA VILLE",
+    "JARDIM IPANEMA VILLE": "IPANEMA VILLE", "CAGUACU": "CAGUASSU", "HABITETO ANA PAULA ELEUTERIO": "CONJUNTO ANA PAULA ELEUTERIO",
 }
 suf = re.compile(r" (I{1,3}|IV|V|VI|[1-9])$")
 bases = Counter(suf.sub("", l) for l in set(cn["loc"]) if suf.search(l))
@@ -328,7 +328,8 @@ for n, b in zip(lj.nome, lj.bairro):
 for b in polys.index:
     name2b[b] = b
 keys = list(name2b)
-strip = lambda s: re.sub(r"^(JARDIM|VILA|PARQUE|BAIRRO|RESIDENCIAL|CONDOMINIO|CONJUNTO HABITACIONAL|CONJUNTO|LOTEAMENTO) ", "", s)
+# "PARQUE RESIDENCIAL X" e "JARDIM GUAIBA I E II" também precisam chegar ao nome sem adornos
+strip = lambda s: re.sub(r"^((JARDIM|VILA|PARQUE|BAIRRO|RESIDENCIAL|CONDOMINIO|CONJUNTO|HABITACIONAL|LOTEAMENTO) )+", "", re.sub(r" I E II$", "", s))
 bare = defaultdict(set)
 for k in keys:
     bare[strip(k)].add(name2b[k])
@@ -340,7 +341,7 @@ def by_name(raw):
         return None
     n = norm(raw)
     if n not in cache:
-        r = name2b.get(n) or name2b.get(canon(n))
+        r = name2b.get(n) or name2b.get(canon(n)) or name2b.get(strip(n))
         if not r and len(bare.get(strip(n), ())) == 1:
             r = next(iter(bare[strip(n)]))
         if not r:
