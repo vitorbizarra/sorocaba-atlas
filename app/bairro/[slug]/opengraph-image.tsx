@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { formata } from "@/lib/camadas";
 import { atlas } from "@/lib/dados";
-import { placa, TAMANHO } from "@/lib/placa";
+import { previa, TAMANHO } from "@/lib/previa";
 
-export const alt = "Placa de rua com o nome e a população do bairro";
+export const alt = "Nome e população do bairro";
 export const size = TAMANHO;
 export const contentType = "image/png";
 
@@ -16,5 +16,5 @@ export async function generateStaticParams() {
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const b = (await atlas()).bairros[(await params).slug];
   if (!b) notFound();
-  return placa(b.nome, [`${formata(b.populacao, "inteiro")} moradores`, "Atlas de Sorocaba"]);
+  return previa(b.nome, `${formata(b.populacao, "inteiro")} moradores`, "Atlas de Sorocaba");
 }

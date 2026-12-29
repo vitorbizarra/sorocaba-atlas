@@ -31,7 +31,7 @@ export default async function Page({ params }: Props) {
   return (
     <main className="pagina bairro">
       <p><Link href="/">Atlas de Sorocaba</Link></p>
-      <div className="placa"><h1>{b.nome}</h1><p><Num>{`${formata(b.populacao, "inteiro")} moradores`}</Num></p></div>
+      <div className="titulo"><h1>{b.nome}</h1><p><Num>{`${formata(b.populacao, "inteiro")} moradores`}</Num></p></div>
       <p>{resumo(b)}</p>
       <p className="acoes"><Link className="botao" href={`/?bairro=${slug}`}>Ver no mapa</Link></p>
       <Destaques b={b} itens={destaques(dados, slug)} />
