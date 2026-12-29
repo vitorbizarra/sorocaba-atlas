@@ -26,7 +26,8 @@ python pipeline/build.py raw
 
 - **Limites de bairro.** O IBGE não publica bairros para Sorocaba. Cada setor recebe a localidade mais citada nos seus endereços. Variantes (Wanel Ville I a V) são unidas, fragmentos a mais de 400 m do corpo do bairro vão para o vizinho, e bairros com menos de 400 moradores são absorvidos.
 - **Local do crime.** Vale a coordenada do boletim; sem ela, o nome do bairro. Coordenadas citadas por 12 ou mais bairros diferentes são o ponto padrão do geocodificador e são ignoradas.
-- **Taxa de crimes.** Média anual por mil moradores. Soma furto, roubo, veículos, agressão e crimes contra a vida. Trânsito e drogas/armas ficam fora da soma.
+- **Taxa de crimes.** Média anual por mil moradores. Soma furto, roubo, veículos, agressão e crimes contra a vida. Trânsito e drogas/armas ficam fora da soma. Bairros com menos de 1.000 moradores ficam sem taxa.
+- **Período.** As datas dos textos do site saem dos próprios dados. A variação compara os dois últimos anos, só com os meses presentes em ambos.
 - **Estupro.** A SSP oculta o local. O atlas mostra só o total da cidade.
 - **Renda.** Média dos setores ponderada pelo número de responsáveis; é aproximada.
 - **Inundação.** Suscetibilidade alta ou média da carta do IPT/SGB. Mede chance pelo relevo, não registros de alagamento.

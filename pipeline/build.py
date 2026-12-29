@@ -107,7 +107,8 @@ def fill(df):
 
 
 st = fill(st)
-MIN_POP = 400  # abaixo disso taxas por habitante não dizem nada
+MIN_POP = 400  # abaixo disso o bairro é somado ao vizinho
+MIN_POP_TAXA = 1000  # abaixo disso a taxa de crimes por morador não é comparável e fica sem valor
 for _ in range(6):
     t = st.groupby("bairro")["pop"].sum()
     small = t[t < MIN_POP].index
@@ -360,7 +361,8 @@ chk = cr[by_coord].assign(nb=lambda d: d.BAIRRO.map(by_name)).dropna(subset=["nb
 near = polys.buffer(300)
 same = (chk.b == chk.nb)
 adj = [near[a].intersects(polys.geometry[b]) for a, b in zip(chk.b, chk.nb)]
-print(f"nome x coordenada: igual {same.mean():.1%}, igual ou vizinho {np.mean(adj):.1%}")
+nome_igual, nome_vizinho = same.mean() * 100, np.mean(adj) * 100
+print(f"nome x coordenada: igual {nome_igual:.1f}%, igual ou vizinho {nome_vizinho:.1f}%")
 
 cr["ano"], cr["mes"] = cr.ANO_ESTATISTICA.astype(int), cr.MES_ESTATISTICA.astype(int)
 MESES = sorted(set(zip(cr.ano, cr.mes)))
@@ -373,10 +375,15 @@ M["crimes"] = crime / anos / M.populacao * 1000
 for k in cats:
     M[f"c_{k}"] = ct[k] / anos / M.populacao * 1000
 M["crimes_n"] = crime
-last = MESES[-1][1]
-cmp_ = cr[(cr.mes <= last) & cr.cat.isin(["furto", "roubo", "veiculo", "agressao", "vida"])]
+# compara os dois últimos anos usando só os meses que existem nos dois
+ANO_B = MESES[-1][0]
+ANO_A = ANO_B - 1
+MESES_CMP = sorted({m for a, m in MESES if a == ANO_A} & {m for a, m in MESES if a == ANO_B})
+cmp_ = cr[cr.ano.isin([ANO_A, ANO_B]) & cr.mes.isin(MESES_CMP) & cr.cat.isin(["furto", "roubo", "veiculo", "agressao", "vida"])]
 y = pd.crosstab(cmp_.b, cmp_.ano).reindex(M.index).fillna(0)
-M["crimes_var"] = ((y[2026] / y[2025] - 1) * 100).where(y[2025] >= 50)
+M["crimes_var"] = ((y[ANO_B] / y[ANO_A] - 1) * 100).where(y[ANO_A] >= 50)
+taxas = ["crimes"] + [f"c_{k}" for k in cats]
+M.loc[M.populacao < MIN_POP_TAXA, taxas] = np.nan
 
 
 def periodo(r):
@@ -434,10 +441,12 @@ cidade = {
     "obras": r1(esp["7"].sum() / (esp["1"].sum() + esp["7"].sum()) * 100), "inund_area": r1(am.area / city.area * 100), "inund_dom": r1(dom_pts.am.mean() * 100),
     "inund_dom_n": int(dom_pts.am.sum()), "risco_setores": len(rk), "crimes": r1(ncr / anos / T * 1000), "crimes_n": ncr,
     **{f"c_{k}": r1(cc.get(k, 0) / anos / T * 1000, 2) for k in cats},
-    "crimes_var": r1((lambda v: (v[2026] / v[2025] - 1) * 100)(cmp_.ano.value_counts()), 0),
+    "crimes_var": r1((lambda v: (v[ANO_B] / v[ANO_A] - 1) * 100)(cmp_.ano.value_counts()), 0),
     **detail(None, G, cr.index == cr.index), "crimes_sexuais_n": sexual_n,
 }
-meta = {"meses": [f"{a}-{m:02d}" for a, m in MESES], "localizados": r1(located.mean() * 100), "porCoordenada": r1(by_coord.mean() * 100), "minPop": MIN_POP}
+meta = {"meses": [f"{a}-{m:02d}" for a, m in MESES], "localizados": r1(located.mean() * 100), "porCoordenada": r1(by_coord.mean() * 100), "minPop": MIN_POP,
+        "minPopTaxa": MIN_POP_TAXA, "nomeIgual": r1(nome_igual, 0), "nomeVizinho": r1(nome_vizinho, 0),
+        "comparacao": {"de": ANO_A, "para": ANO_B, "meses": MESES_CMP}}
 
 cov = shapely.coverage_simplify(shapely.set_precision(polys.geometry.values, 0.5), 12)
 gj = gpd.GeoDataFrame({"id": [slug(b) for b in polys.index], "nome": [names[b] for b in polys.index]}, geometry=cov, crs=UTM)
