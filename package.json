@@ -10,7 +10,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",
-    "dados": "python pipeline/baixa.py pipeline/raw && python pipeline/build.py pipeline/raw"
+    "dados": "python pipeline/baixa.py pipeline/raw && python pipeline/build.py pipeline/raw",
+    "imagens": "node scripts/imagens.mjs"
   },
   "repository": {
     "type": "git",
