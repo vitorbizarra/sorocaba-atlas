@@ -52,6 +52,7 @@ export default function Mapa({ dados, camada, escala, bairro, mostraInundacao, m
     mapa.current = m;
     m.touchZoomRotate.disableRotation();
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    m.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: "metric" }), "top-left");
 
     // style.load dispara assim que o estilo chega; load esperaria todo o mapa de fundo
     m.once("style.load", () => {
