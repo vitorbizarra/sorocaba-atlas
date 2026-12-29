@@ -57,6 +57,9 @@ export default function Mapa({ dados, camada, escala, bairro, mostraInundacao, m
     // style.load dispara assim que o estilo chega; load esperaria todo o mapa de fundo
     m.once("style.load", () => {
       for (const l of m.getStyle().layers) if (/^(label_other|label_village|label_town|highway-shield|road_shield|water_name|waterway_line_label)/.test(l.id)) m.setLayoutProperty(l.id, "visibility", "none");
+      // no mapa de fundo, água em azul e vegetação em verde
+      for (const [id, tipo, cor] of [["water", "fill", "#a9cde6"], ["waterway", "line", "#a9cde6"], ["park", "fill", "#d5e6d0"], ["landcover_wood", "fill", "#cfe2ca"]] as const)
+        if (m.getLayer(id)) m.setPaintProperty(id, `${tipo}-color`, cor);
       const antes = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
       // o nome da cidade ficaria por cima dos bairros; os municípios vizinhos continuam
       const cidade = m.getFilter("label_city");
