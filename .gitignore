@@ -8,3 +8,6 @@ next-env.d.ts
 pipeline/raw
 __pycache__
 public/maplibre-gl-worker.mjs
+
+.vercel
+.env*
