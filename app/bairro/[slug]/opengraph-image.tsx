@@ -3,7 +3,7 @@ import { formata } from "@/lib/camadas";
 import { atlas } from "@/lib/dados";
 import { previa, TAMANHO } from "@/lib/previa";
 
-export const alt = "Nome e população do bairro";
+export const alt = "Nome e população do bairro, destacado no mapa de Sorocaba";
 export const size = TAMANHO;
 export const contentType = "image/png";
 
@@ -14,7 +14,8 @@ export async function generateStaticParams() {
 }
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
-  const b = (await atlas()).bairros[(await params).slug];
+  const { slug } = await params;
+  const b = (await atlas()).bairros[slug];
   if (!b) notFound();
-  return previa(b.nome, `${formata(b.populacao, "inteiro")} moradores`, "Atlas de Sorocaba");
+  return previa({ titulo: b.nome, linha: `${formata(b.populacao, "inteiro")} moradores`, rodape: "Atlas de Sorocaba", bairro: slug });
 }

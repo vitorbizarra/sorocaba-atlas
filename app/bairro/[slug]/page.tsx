@@ -5,7 +5,6 @@ import Num from "@/components/Num";
 import { formata } from "@/lib/camadas";
 import { atlas, resumo, riscos } from "@/lib/dados";
 import { destaques } from "@/lib/destaques";
-import { periodo } from "@/lib/periodo";
 
 export const dynamicParams = false;
 
@@ -17,11 +16,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { bairros, meta } = await atlas();
+  const { bairros } = await atlas();
   const b = bairros[slug];
-  const title = `${b.nome}, Sorocaba: população, renda, crimes e alagamento`;
-  const description = `${resumo(b)} Veja também crimes registrados de ${periodo(meta)}, áreas inundáveis e estrutura urbana.`;
-  return { title, description, alternates: { canonical: `/bairro/${slug}` }, openGraph: { title: `${b.nome}, Sorocaba`, description: resumo(b), locale: "pt_BR", type: "article", url: `/bairro/${slug}` } };
+  const title = `${b.nome}, Sorocaba: população, renda e crimes`;
+  const description = `${resumo(b)} Veja crimes e áreas inundáveis.`;
+  return { title, description, alternates: { canonical: `/bairro/${slug}` }, openGraph: { title: `${b.nome}, Sorocaba`, description: resumo(b), siteName: "Atlas de Sorocaba", locale: "pt_BR", type: "article", url: `/bairro/${slug}` } };
 }
 
 export default async function Page({ params }: Props) {

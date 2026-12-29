@@ -13,6 +13,8 @@ const le = async (nome: string) => JSON.parse(await readFile(join(process.cwd(),
 export const atlas = cache((): Promise<AtlasData> => le("atlas.json"));
 export const riscos = cache(async (): Promise<Risco[]> => ((await le("risco.geojson")) as GeoJSON.FeatureCollection).features.map((f) => f.properties as Risco));
 
+export const contornos = cache((): Promise<GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>> => le("bairros.geojson"));
+
 /** Frase de abertura da página do bairro, também usada como descrição nos buscadores. */
 export function resumo(b: Lugar): string {
   const partes = [`${formata(b.populacao, "inteiro")} moradores no Censo 2022`];
