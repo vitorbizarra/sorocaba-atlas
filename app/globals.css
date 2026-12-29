@@ -83,8 +83,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--placa); width:
 .comparar { display: flex; align-items: center; gap: 8px; }
 .comparar select { flex: 1; min-width: 0; min-height: 38px; padding: 0 8px; border: 1px solid var(--tinta-2); border-radius: 6px; background: var(--papel); }
 .bairro section { margin-top: 32px; }
-.bairro h3 { font-size: 20px; font-weight: 600; font-stretch: 88%; margin-bottom: 8px; }
-.bairro h4 { font-size: 15px; font-weight: 600; margin: 16px 0 8px; }
+.secao { font-size: 20px; font-weight: 600; font-stretch: 88%; margin-bottom: 8px; }
+.subsecao { font-weight: 600; margin: 16px 0 8px; }
 .alerta { margin: 8px 0; padding: 8px 12px; border-radius: 6px; background: #fff1cf; font-size: 14px; }
 table { width: 100%; border-collapse: collapse; margin: 12px 0 8px; font-variant-numeric: tabular-nums; }
 thead th { font-weight: 400; font-size: 13px; color: var(--tinta-2); text-align: right; padding: 0 0 4px 12px; vertical-align: bottom; }
