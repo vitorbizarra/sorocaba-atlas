@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import type { AtlasData, Risco } from "@/lib/types";
 import { CAMADAS, PADRAO, SEM_DADO, TEMAS, escala, mostra, semAcento } from "@/lib/camadas";
 import { comPeriodo } from "@/lib/periodo";
+import { procura, type Ruas } from "@/lib/ruas";
 import Bairro from "./Bairro";
 import Sobre from "./Sobre";
 
@@ -19,6 +20,7 @@ export default function Atlas() {
   const [inundacao, setInundacao] = useState(false);
   const [risco, setRisco] = useState(false);
   const [busca, setBusca] = useState("");
+  const [ruas, setRuas] = useState<Ruas | null>(null);
   const [crescente, setCrescente] = useState(false);
   const [todos, setTodos] = useState(false);
   const painel = useRef<HTMLElement>(null);
@@ -57,6 +59,14 @@ export default function Atlas() {
     history.replaceState(null, "", q.size ? `?${q}` : location.pathname);
   }, [dados, camada, bairro, crescente]);
 
+  // o índice de ruas só é baixado por quem usa a busca
+  const pediuRuas = useRef(false);
+  const carregaRuas = () => {
+    if (pediuRuas.current) return;
+    pediuRuas.current = true;
+    fetch("/data/ruas.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(setRuas).catch(() => { pediuRuas.current = false; });
+  };
+
   const troca = (id: string) => {
     if (CAMADAS[id].tema.id !== CAMADAS[camada].tema.id) {
       const agua = CAMADAS[id].tema.id === "agua";
@@ -80,6 +90,8 @@ export default function Atlas() {
       .filter((l) => semAcento(l.nome).includes(q))
       .sort((a, b) => (a.v === null ? 1 : b.v === null ? -1 : (crescente ? a.v - b.v : b.v - a.v) || a.nome.localeCompare(b.nome)));
   }, [dados, camada, busca, crescente]);
+
+  const enderecos = useMemo(() => (ruas ? procura(ruas, busca) : { achados: [], varios: false }), [ruas, busca]);
 
   if (erro) return <main className="aviso-geral"><p>Os dados não carregaram. Verifique a conexão e recarregue a página.</p></main>;
   const c = CAMADAS[camada];
@@ -133,8 +145,8 @@ export default function Atlas() {
         ) : (
           <>
             <div className="lista-topo">
-              <label className="oculto" htmlFor="busca">Buscar bairro</label>
-              <input id="busca" type="search" placeholder="Buscar bairro" value={busca} onChange={(e) => setBusca(e.target.value)} autoComplete="off" />
+              <label className="oculto" htmlFor="busca">Buscar bairro ou rua</label>
+              <input id="busca" type="search" placeholder="Buscar bairro ou rua" value={busca} onFocus={carregaRuas} onChange={(e) => { carregaRuas(); setBusca(e.target.value); }} autoComplete="off" />
               <div className="lista-titulo">
                 <h2>{texto(c.nome)}</h2>
                 <button type="button" className="link" onClick={() => setCrescente(!crescente)}>{crescente ? "Menor primeiro" : "Maior primeiro"}</button>
@@ -152,7 +164,23 @@ export default function Atlas() {
               ))}
             </ol>
             {visiveis.length < lista.length && <button type="button" className="mostrar" onClick={() => setTodos(true)}>Mostrar todos os bairros</button>}
-            {dados && !lista.length && <p className="nota vazio">Nenhum bairro com “{busca}”. Loteamentos pequenos aparecem dentro do bairro vizinho maior.</p>}
+            {dados && enderecos.achados.length > 0 && (
+              <section className="enderecos" aria-label="Ruas encontradas">
+                <h2>Ruas</h2>
+                {enderecos.varios && <p className="nota">Se a rua passar por mais de um bairro, digite também o número.</p>}
+                <ul className="lista">
+                  {enderecos.achados.map((a) => (
+                    <li key={a.rua + a.bairro}>
+                      <button type="button" onClick={() => escolhe(a.bairro)}>
+                        <span>{a.rua}<small>{dados.bairros[a.bairro].nome}</small></span>
+                        <svg className="seta" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {dados && !lista.length && !enderecos.achados.length && <p className="nota vazio">Nenhum bairro ou rua com “{busca}”. Loteamentos pequenos aparecem dentro do bairro vizinho maior.</p>}
           </>
         )}
       </aside>

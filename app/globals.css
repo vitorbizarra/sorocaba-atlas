@@ -64,6 +64,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--placa); width:
 .lista button:hover { background: var(--fundo); }
 .lista button i { border: 1px solid rgb(16 35 63 / 0.15); }
 .lista .num { margin-left: auto; white-space: nowrap; }
+.lista small { display: block; font-size: 13px; color: var(--tinta-2); }
+.enderecos .seta { margin-left: auto; }
+.enderecos { margin-top: 24px; }
+.enderecos h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
 .seta { flex: none; width: 8px; height: 12px; color: var(--tinta-2); }
 .mostrar { width: 100%; min-height: 42px; margin-top: 8px; border: 1px solid var(--tinta-2); border-radius: 6px; background: var(--papel); }
 .mostrar:hover { background: var(--fundo); }

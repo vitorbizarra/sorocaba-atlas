@@ -40,6 +40,11 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def norm_rua(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().upper()
+    return " ".join(re.sub(r"[^A-Z0-9 ]", " ", s).split())
+
+
 # ---------------------------------------------------------------- setores
 st = gpd.read_file(RAW / "sorocaba_setores.gpkg")[["CD_SETOR", "SITUACAO", "geometry"]].to_crs(UTM)
 st["geometry"] = shapely.make_valid(st.geometry.values)
@@ -264,6 +269,27 @@ def pretty(n):
         elif not (t in LOW and i):
             w = w[0].upper() + w[1:]
         out.append(w)
+    return " ".join(out)
+
+
+# grafia dos nomes de rua: a forma mais comum nos boletins, com acento se ele aparece em pelo menos 1 de cada 5
+rua_words = defaultdict(Counter)
+for n, q in cr.LOGRADOURO.dropna().value_counts().items():
+    for tok in re.findall(r"[^\W\d_]+", n):
+        rua_words[norm(tok)][tok.lower()] += q
+
+
+def pretty_rua(n):
+    out = []
+    for i, t in enumerate(n.split()):
+        f = rua_words.get(t)
+        w = t.lower()
+        if f:
+            com = [(q, x) for x, q in f.items() if norm(x) != x.upper()]
+            if com and max(com)[0] >= 0.2 * sum(f.values()):
+                w = max(com)[1]
+        w = FIX.get(t, w)
+        out.append(t if re.fullmatch(r"I{1,3}|IV|VI{0,3}|IX|XI{0,3}|XV|XXIII|[A-Z]", t) and t != "E" else w if t in LOW and i else w[0].upper() + w[1:])
     return " ".join(out)
 
 
@@ -542,6 +568,25 @@ clean = lambda s: re.sub(r"\s+", " ", re.sub(r"\(Fig[^)]*\)", "", str(s))).strip
 ro = gpd.GeoDataFrame({"id": rk.num_setor, "local": rk.local.map(clean), "tipo": rk.tipolo_g1, "grau": rk.grau_risco, "domicilios": rk.num_domi, "pessoas": rk.num_pess,
                        "descricao": rk.descricao.map(clean), "data": rk.data_setor.astype(str).str[:10], "bairro": rk.bairro.map(lambda b: slug(b) if isinstance(b, str) else None)}, geometry=rk.geometry, crs=UTM)
 dump(ro, "risco.geojson")
+# índice de ruas: [nome, [[bairro, primeiro ímpar, último ímpar, primeiro par, último par], ...]]
+rua = cn[["NOM_TIPO_SEGLOGR", "NOM_TITULO_SEGLOGR", "NOM_SEGLOGR"]].fillna("").agg(" ".join, axis=1).map(norm_rua)
+e = pd.DataFrame({"rua": rua, "b": cn.b, "num": pd.to_numeric(cn.NUM_ENDERECO, errors="coerce").fillna(0).astype(int)})
+e = e[~e.rua.str.contains(r"SEM DENOMINACAO|PROJETADA") & (e.rua != "")]
+ids_b = {slug(b): i for i, b in enumerate(M.index)}
+ruas = []
+for nome, g_ in e.groupby("rua"):
+    trechos = []
+    for b, h in g_.groupby("b"):
+        if len(h) < 3 and len(h) < 0.2 * len(g_):
+            continue  # um ou dois endereços soltos são erro de coordenada
+        lados = [h.num[(h.num > 0) & (h.num % 2 == p)] for p in (1, 0)]
+        # corta 2% de cada ponta: um número digitado errado esticaria a faixa por quilômetros
+        faixa = [int(l.quantile(q, interpolation="nearest")) if len(l) else 0 for l in lados for q in (0.02, 0.98)]
+        trechos.append((len(h), [ids_b[slug(b)], *faixa]))
+    ruas.append([pretty_rua(nome), [t for _, t in sorted(trechos, key=lambda x: (-x[0], x[1][0]))]])
+json.dump({"bairros": list(ids_b), "ruas": ruas}, open(OUT / "ruas.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
+print(len(ruas), "ruas;", (OUT / "ruas.json").stat().st_size // 1000, "KB")
+
 json.dump({"meta": meta, "cidade": cidade, "bairros": bairros}, open(OUT / "atlas.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 
 print(len(bairros), "bairros; pop", int(M.populacao.sum()), "de", int(T))

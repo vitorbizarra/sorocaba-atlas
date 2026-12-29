@@ -10,7 +10,7 @@ São cerca de 750 MB na primeira vez. Depois, `baixa.py` só busca o que mudou d
 
 - `baixa.py` encontra e baixa as fontes, e recorta Sorocaba dos arquivos grandes.
 - `ssp_filtra.py` tira das planilhas da SSP só as linhas de Sorocaba.
-- `build.py` lê as fontes e escreve os cinco arquivos de `public/data`.
+- `build.py` lê as fontes e escreve os seis arquivos de `public/data`.
 
 ## Fontes
 
@@ -29,6 +29,7 @@ São cerca de 750 MB na primeira vez. Depois, `baixa.py` só busca o que mudou d
 ## Decisões que mudam os números
 
 - **Limites de bairro.** O IBGE não publica bairros para Sorocaba. Cada setor recebe a localidade citada pela maioria dos seus endereços. Sem maioria, ou quando mais da metade dos endereços está em um loteamento da prefeitura com outro nome, somam-se os dois votos e um bônus de 0,25 para bairros vizinhos. Variantes (Wanel Ville I a V) são unidas. Fragmentos a mais de 400 m do corpo do bairro vão para o vizinho, ou viram bairro próprio quando há loteamento com nome para eles. Bairros com menos de 400 moradores são absorvidos.
+- **Busca por rua.** `ruas.json` guarda a faixa de números de cada rua em cada bairro, separando pares e ímpares e cortando 2% de cada ponta. A busca roda no navegador; o endereço digitado não sai dele.
 - **Local do crime.** Vale a coordenada do boletim; sem ela, o nome do bairro. Coordenadas citadas por 12 ou mais bairros diferentes são o ponto padrão do geocodificador e são ignoradas.
 - **Taxa de crimes.** Média anual por mil moradores. Soma furto, roubo, veículos, agressão e crimes contra a vida. Trânsito e drogas/armas ficam fora da soma. Bairros com menos de 1.000 moradores ficam sem taxa.
 - **Período.** As datas dos textos do site saem dos próprios dados. A variação compara os dois últimos anos, só com os meses presentes em ambos.
