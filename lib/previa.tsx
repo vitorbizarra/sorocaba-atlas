@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { ImageResponse } from "next/og";
-import { escala } from "./camadas";
+import { BASE, escala } from "./camadas";
 import { atlas, contornos } from "./dados";
 
 export const TAMANHO = { width: 1200, height: 630 };
@@ -25,8 +25,8 @@ async function mapa(bairro?: string) {
   const dados = await atlas();
   const { cor } = escala(dados, "densidade");
   const formas = await caminhos();
-  const corpo = formas.map(({ id, d }) => `<path d="${d}" fill="${bairro ? "#dfe5ec" : cor(dados.bairros[id].densidade)}" stroke="#fff" stroke-width="1"/>`).join("");
-  const destaque = bairro ? `<path d="${formas.find((f) => f.id === bairro)!.d}" fill="#0f4a96" stroke="#0f4a96" stroke-width="3" stroke-linejoin="round"/>` : "";
+  const corpo = formas.map(({ id, d }) => `<path d="${d}" fill="${bairro ? BASE : cor(dados.bairros[id].densidade) ?? BASE}" stroke="#fff" stroke-width="1"/>`).join("");
+  const destaque = bairro ? `<path d="${formas.find((f) => f.id === bairro)!.d}" fill="#622551" stroke="#622551" stroke-width="3" stroke-linejoin="round"/>` : "";
   return `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${LADO}" height="${LADO}" fill-rule="evenodd">${corpo}${destaque}</svg>`).toString("base64")}`;
 }
 

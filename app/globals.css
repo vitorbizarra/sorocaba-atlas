@@ -45,6 +45,13 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--tinta); width:
 .legenda p { font-size: 13px; color: var(--tinta-2); margin: 0 0 8px; }
 .legenda li { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 2px 0; word-spacing: 0.12em; }
 .legenda li i { width: 22px; border: 1px solid rgb(16 35 63 / 0.15); }
+.hachura { background: repeating-linear-gradient(-45deg, #a3a3a3 0 1px, #f6f6f6 1px 4px); }
+.legenda .circulos { display: block; margin: 4px 0 8px; }
+.circulos text { font-family: var(--fonte-num), ui-monospace, monospace; font-size: 14px; fill: var(--tinta); }
+.legenda .sem-circulo { margin: 0; }
+.sobreposicoes ul { margin: 0 0 4px 24px; font-size: 14px; }
+.sobreposicoes li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.sobreposicoes li .ponto { width: 13px; height: 13px; border: 1.5px solid var(--tinta); border-radius: 50%; }
 .sobreposicoes label { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
 
 .mapa { position: relative; min-width: 0; background: #e9edf1; overflow: hidden; }

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { AtlasData, Risco } from "@/lib/types";
-import { CAMADAS, PADRAO, SEM_DADO, TEMAS, escala, mostra, semAcento } from "@/lib/camadas";
+import { CAMADAS, INUNDACAO, PADRAO, RISCO, TEMAS, escala, mostra, semAcento } from "@/lib/camadas";
 import { comPeriodo } from "@/lib/periodo";
 import { procura, type Ruas } from "@/lib/ruas";
 import Bairro from "./Bairro";
+import Legenda from "./Legenda";
 import Num from "./Num";
 import Sobre from "./Sobre";
 
@@ -24,6 +25,7 @@ export default function Atlas() {
   const [ruas, setRuas] = useState<Ruas | null>(null);
   const [crescente, setCrescente] = useState(false);
   const [todos, setTodos] = useState(false);
+  const [estreito, setEstreito] = useState(false);
   const painel = useRef<HTMLElement>(null);
   const sobre = useRef<HTMLDialogElement>(null);
 
@@ -60,6 +62,15 @@ export default function Atlas() {
     history.replaceState(null, "", q.size ? `?${q}` : location.pathname);
   }, [dados, camada, bairro, crescente]);
 
+  // na tela pequena a cidade encolhe, e os círculos encolhem junto, no mapa e na legenda
+  useEffect(() => {
+    const m = matchMedia("(max-width: 860px)");
+    const muda = () => setEstreito(m.matches);
+    muda();
+    m.addEventListener("change", muda);
+    return () => m.removeEventListener("change", muda);
+  }, []);
+
   // o índice de ruas só é baixado por quem usa a busca
   const pediuRuas = useRef(false);
   const carregaRuas = () => {
@@ -82,7 +93,7 @@ export default function Atlas() {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const esc = useMemo(() => (dados ? escala(dados, camada) : null), [dados, camada]);
+  const esc = useMemo(() => (dados ? escala(dados, camada, estreito ? 14 : undefined) : null), [dados, camada, estreito]);
   const lista = useMemo(() => {
     if (!dados) return [];
     const q = semAcento(busca.trim());
@@ -120,16 +131,13 @@ export default function Atlas() {
         </fieldset>
         <div className="legenda" role="group" aria-label={`Legenda: ${texto(c.nome)}`}>
           <p>{texto(c.explica)}</p>
-          {esc && (
-            <ul>
-              {esc.classes.map((k) => <li key={k.rotulo}><i style={{ background: k.cor }} /><span><Num>{k.rotulo}</Num></span></li>)}
-              {esc.temVazio && <li><i style={{ background: SEM_DADO }} />{c.vazio ?? "sem dado"}</li>}
-            </ul>
-          )}
+          {esc && <Legenda escala={esc} camada={c} />}
         </div>
         <div className="sobreposicoes">
-          <label><input type="checkbox" checked={inundacao} onChange={(e) => setInundacao(e.target.checked)} /><i style={{ background: "#2a57bd" }} />Manchas de inundação</label>
-          <label><input type="checkbox" checked={risco} onChange={(e) => setRisco(e.target.checked)} /><i style={{ background: "#f2a600", outline: "1.5px solid #10233f" }} />Áreas de risco vistoriadas</label>
+          <label><input type="checkbox" checked={inundacao} onChange={(e) => setInundacao(e.target.checked)} />Manchas de inundação</label>
+          {inundacao && <ul>{INUNDACAO.map(([k, nome, cor]) => <li key={k}><i style={{ background: cor }} />{nome}</li>)}</ul>}
+          <label><input type="checkbox" checked={risco} onChange={(e) => setRisco(e.target.checked)} />Áreas de risco vistoriadas</label>
+          {risco && <ul>{RISCO.map(([k, nome, cor]) => <li key={k}><i className="ponto" style={{ background: cor }} />{nome}</li>)}</ul>}
         </div>
         <button type="button" className="link" onClick={() => sobre.current?.showModal()}>Fontes e limites dos dados</button>
       </section>
@@ -158,7 +166,7 @@ export default function Atlas() {
               {visiveis.map((l) => (
                 <li key={l.id}>
                   <button type="button" onClick={() => escolhe(l.id)}>
-                    <i style={{ background: esc?.cor(l.v) }} /><span>{l.nome}</span><span className="valor"><Num>{mostra(camada, l.v)}</Num></span>
+                    {!esc?.circulos && <i className={l.v === null ? "hachura" : undefined} style={{ background: esc?.cor(l.v) ?? undefined }} />}<span>{l.nome}</span><span className="valor"><Num>{mostra(camada, l.v)}</Num></span>
                     <svg className="seta" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                   </button>
                 </li>
