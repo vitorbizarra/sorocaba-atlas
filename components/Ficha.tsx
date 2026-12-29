@@ -3,13 +3,14 @@ import { CAMADAS, formata, mostra } from "@/lib/camadas";
 import { unidade, type Destaque } from "@/lib/destaques";
 import { mesesComparados, periodo } from "@/lib/periodo";
 import { BarrasCrimes, Mensal, Periodos, Piramide } from "./Graficos";
+import Num from "./Num";
 
 export function Destaques({ b, itens }: { b: Lugar; itens: Destaque[] }) {
   if (!itens.length) return null;
   return (
     <ul className="destaques">
       {itens.map((d) => (
-        <li key={d.k}><strong>{CAMADAS[d.k].nome}: {formata(b[d.k] as number | null, CAMADAS[d.k].formato)}{unidade(d.k)}</strong> {d.lugar === 1 ? "" : `${d.lugar}º `}{d.alto ? "maior" : "menor"} valor entre {d.total} bairros</li>
+        <li key={d.k}><strong>{CAMADAS[d.k].nome}: <Num>{formata(b[d.k] as number | null, CAMADAS[d.k].formato) + unidade(d.k)}</Num></strong> {d.lugar === 1 ? "" : `${d.lugar}º `}{d.alto ? "maior" : "menor"} valor entre {d.total} bairros</li>
       ))}
     </ul>
   );
@@ -85,5 +86,5 @@ export default function Ficha({ b, outro, nomeOutro, meta, riscos, titulo: Titul
 
 function Linha({ k, v, r }: { k: string; v: number | null; r: number | null }) {
   const c = CAMADAS[k];
-  return <tr><th scope="row" title={c.explica}>{c.nome}</th><td>{mostra(k, v)}</td><td>{mostra(k, r)}</td></tr>;
+  return <tr><th scope="row" title={c.explica}>{c.nome}</th><td><Num>{mostra(k, v)}</Num></td><td><Num>{mostra(k, r)}</Num></td></tr>;
 }

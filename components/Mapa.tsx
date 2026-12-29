@@ -5,6 +5,7 @@ import * as maplibregl from "maplibre-gl";
 import type { AtlasData } from "@/lib/types";
 import { CAMADAS, mostra, type Escala } from "@/lib/camadas";
 import { comPeriodo } from "@/lib/periodo";
+import Num from "./Num";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
@@ -157,7 +158,7 @@ export default function Mapa({ dados, camada, escala, bairro, mostraInundacao, m
       {dica && d && (
         <div className="dica" style={{ left: dica.x, top: dica.y }} data-esquerda={dica.x > (caixa.current?.clientWidth ?? 0) - 260 || undefined}>
           <strong>{d.nome}</strong>
-          <span>{comPeriodo(CAMADAS[camada].nome, dados.meta)}: {mostra(camada, d[camada] as number | null)}</span>
+          <span>{comPeriodo(CAMADAS[camada].nome, dados.meta)}: <Num>{mostra(camada, d[camada] as number | null)}</Num></span>
           {dica.risco && <span>{dica.risco}</span>}
         </div>
       )}

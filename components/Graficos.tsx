@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Lugar } from "@/lib/types";
 import { CRIMES } from "@/lib/camadas";
+import Num from "./Num";
 
 const n0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const n1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -23,7 +24,7 @@ export function Piramide({ b }: { b: Lugar }) {
         return (
           <div className="piramide-linha" key={i} data-dica={t} tabIndex={0} aria-label={t}>
             <span className="lado esq"><b style={{ width: `${(h / max) * 100}%` }} /></span>
-            <span className="faixa">{FAIXAS[i]}</span>
+            <span className="faixa"><Num>{FAIXAS[i]}</Num></span>
             <span className="lado dir"><b style={{ width: `${(m / max) * 100}%` }} /></span>
           </div>
         );
@@ -77,7 +78,7 @@ export function Mensal({ valores, meses }: { valores: number[]; meses: string[] 
   };
   return (
     <div className="mensal">
-      <p className="mensal-leitura">{i === null ? "Crimes por mês" : `${nome(i)}: ${n0.format(valores[i])} ${valores[i] === 1 ? "crime" : "crimes"}`}</p>
+      <p className="mensal-leitura">{i === null ? "Crimes por mês" : <Num>{`${nome(i)}: ${n0.format(valores[i])} ${valores[i] === 1 ? "crime" : "crimes"}`}</Num>}</p>
       <svg viewBox={`0 0 ${L} ${A}`} onPointerMove={mover} onPointerLeave={() => setI(null)} role="img" aria-label={`Crimes por mês, de ${nome(0)} a ${nome(meses.length - 1)}`}>
         {[0, max].map((v) => <g key={v}><line x1={e} x2={L - 8} y1={y(v)} y2={y(v)} stroke="var(--linha)" /><text x={e - 6} y={y(v) + 4} textAnchor="end">{n0.format(v)}</text></g>)}
         <polyline points={pontos} fill="none" stroke="var(--crime)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />

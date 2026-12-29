@@ -7,6 +7,7 @@ import { CAMADAS, PADRAO, SEM_DADO, TEMAS, escala, mostra, semAcento } from "@/l
 import { comPeriodo } from "@/lib/periodo";
 import { procura, type Ruas } from "@/lib/ruas";
 import Bairro from "./Bairro";
+import Num from "./Num";
 import Sobre from "./Sobre";
 
 const Mapa = dynamic(() => import("./Mapa"), { ssr: false, loading: () => <div className="mapa" /> });
@@ -121,7 +122,7 @@ export default function Atlas() {
           <p>{texto(c.explica)}</p>
           {esc && (
             <ul>
-              {esc.classes.map((k) => <li key={k.rotulo}><i style={{ background: k.cor }} />{k.rotulo}</li>)}
+              {esc.classes.map((k) => <li key={k.rotulo}><i style={{ background: k.cor }} /><span><Num>{k.rotulo}</Num></span></li>)}
               {esc.temVazio && <li><i style={{ background: SEM_DADO }} />{c.vazio ?? "sem dado"}</li>}
             </ul>
           )}
@@ -151,13 +152,13 @@ export default function Atlas() {
                 <h2>{texto(c.nome)}</h2>
                 <button type="button" className="link" onClick={() => setCrescente(!crescente)}>{crescente ? "Menor primeiro" : "Maior primeiro"}</button>
               </div>
-              {dados && !c.divergente && <p className="nota">Sorocaba: {mostra(camada, dados.cidade[camada] as number | null)}</p>}
+              {dados && !c.divergente && <p className="nota">Sorocaba: <Num>{mostra(camada, dados.cidade[camada] as number | null)}</Num></p>}
             </div>
             <ol className="lista">
               {visiveis.map((l) => (
                 <li key={l.id}>
                   <button type="button" onClick={() => escolhe(l.id)}>
-                    <i style={{ background: esc?.cor(l.v) }} /><span>{l.nome}</span><span className="num">{mostra(camada, l.v)}</span>
+                    <i style={{ background: esc?.cor(l.v) }} /><span>{l.nome}</span><span className="valor"><Num>{mostra(camada, l.v)}</Num></span>
                     <svg className="seta" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                   </button>
                 </li>

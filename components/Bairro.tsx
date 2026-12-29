@@ -6,6 +6,7 @@ import type { AtlasData, Risco } from "@/lib/types";
 import { formata } from "@/lib/camadas";
 import { destaques } from "@/lib/destaques";
 import Ficha, { Destaques } from "./Ficha";
+import Num from "./Num";
 
 export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasData; id: string; riscos: Risco[]; aoFechar: () => void }) {
   const [com, setCom] = useState("");
@@ -17,7 +18,7 @@ export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasDa
   return (
     <article className="bairro">
       <button type="button" className="link" onClick={aoFechar}>Voltar à lista de bairros</button>
-      <div className="placa"><h2>{b.nome}</h2><p>{formata(b.populacao, "inteiro")} moradores</p></div>
+      <div className="placa"><h2>{b.nome}</h2><p><Num>{`${formata(b.populacao, "inteiro")} moradores`}</Num></p></div>
       <Destaques b={b} itens={itens} />
       <label className="comparar">Comparar com
         <select value={com} onChange={(e) => setCom(e.target.value)}>
