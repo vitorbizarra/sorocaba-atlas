@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import type { AtlasData, Risco } from "@/lib/types";
 import { formata } from "@/lib/camadas";
 import { destaques } from "@/lib/destaques";
@@ -25,6 +26,7 @@ export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasDa
         </select>
       </label>
       <Ficha b={b} outro={outro} nomeOutro={outro.nome} meta={dados.meta} riscos={riscos} />
+      <p className="rodape"><Link href={`/bairro/${id}`} prefetch={false}>Página do bairro, para compartilhar ou imprimir</Link></p>
     </article>
   );
 }

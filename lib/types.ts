@@ -8,6 +8,8 @@ export type Lugar = Valores & {
   naturezas: [string, number][];
   mensal: number[];
   periodos: number[];
+  /** Só nos bairros: os que fazem fronteira, do maior contato para o menor. */
+  vizinhos?: string[];
 };
 
 export type Meta = {

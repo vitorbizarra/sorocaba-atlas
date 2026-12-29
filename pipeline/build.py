@@ -568,6 +568,12 @@ clean = lambda s: re.sub(r"\s+", " ", re.sub(r"\(Fig[^)]*\)", "", str(s))).strip
 ro = gpd.GeoDataFrame({"id": rk.num_setor, "local": rk.local.map(clean), "tipo": rk.tipolo_g1, "grau": rk.grau_risco, "domicilios": rk.num_domi, "pessoas": rk.num_pess,
                        "descricao": rk.descricao.map(clean), "data": rk.data_setor.astype(str).str[:10], "bairro": rk.bairro.map(lambda b: slug(b) if isinstance(b, str) else None)}, geometry=rk.geometry, crs=UTM)
 dump(ro, "risco.geojson")
+# bairros vizinhos, do que divide a maior fronteira para o menor
+perto = polys.buffer(10)
+for b in M.index:
+    f = perto[perto.intersects(perto[b]) & (perto.index != b)].intersection(perto[b]).area.sort_values(ascending=False)
+    bairros[slug(b)]["vizinhos"] = [slug(v) for v in f[f > 1000].head(8).index]
+
 # índice de ruas: [nome, [[bairro, primeiro ímpar, último ímpar, primeiro par, último par], ...]]
 rua = cn[["NOM_TIPO_SEGLOGR", "NOM_TITULO_SEGLOGR", "NOM_SEGLOGR"]].fillna("").agg(" ".join, axis=1).map(norm_rua)
 e = pd.DataFrame({"rua": rua, "b": cn.b, "num": pd.to_numeric(cn.NUM_ENDERECO, errors="coerce").fillna(0).astype(int)})
