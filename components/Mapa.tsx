@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { AtlasData } from "@/lib/types";
-import { CAMADAS, formata, type Escala } from "@/lib/camadas";
+import { CAMADAS, mostra, type Escala } from "@/lib/camadas";
+import { comPeriodo } from "@/lib/periodo";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
@@ -156,7 +157,7 @@ export default function Mapa({ dados, camada, escala, bairro, mostraInundacao, m
       {dica && d && (
         <div className="dica" style={{ left: dica.x, top: dica.y }} data-esquerda={dica.x > (caixa.current?.clientWidth ?? 0) - 260 || undefined}>
           <strong>{d.nome}</strong>
-          <span>{CAMADAS[camada].nome}: {formata(d[camada] as number | null, CAMADAS[camada].formato)}</span>
+          <span>{comPeriodo(CAMADAS[camada].nome, dados.meta)}: {mostra(camada, d[camada] as number | null)}</span>
           {dica.risco && <span>{dica.risco}</span>}
         </div>
       )}

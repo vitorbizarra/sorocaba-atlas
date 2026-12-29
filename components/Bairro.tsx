@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { AtlasData, Risco } from "@/lib/types";
-import { CAMADAS, formata, posicao } from "@/lib/camadas";
+import { CAMADAS, formata, mostra, posicao } from "@/lib/camadas";
+import { mesesComparados, periodo } from "@/lib/periodo";
 import { BarrasCrimes, Mensal, Periodos, Piramide } from "./Graficos";
 
 const DESTAQUES = ["renda", "idosos", "criancas", "densidade", "crimes", "c_roubo", "c_veiculo", "c_agressao", "inund_dom", "apartamentos", "vagos", "arvores", "rampa", "onibus", "bueiro", "esgoto", "comercio", "obras"];
@@ -29,6 +30,7 @@ export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasDa
   const linha = (k: string) => <Linha key={k} k={k} v={v(k)} r={ref[k] as number | null} />;
   const cabeca = <thead><tr><th scope="col" className="oculto">Dado</th><th scope="col">Aqui</th><th scope="col">{com ? ref.nome : "Sorocaba"}</th></tr></thead>;
   const poucos = (v("crimes_n") ?? 0) < 30;
+  const semTaxa = v("crimes") === null;
   const variacao = v("crimes_var");
   const comercial = (v("comercio") ?? 0) > 150;
 
@@ -60,14 +62,20 @@ export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasDa
 
       <section>
         <h3>Crimes</h3>
-        <p className="nota">Boletins de janeiro de 2025 a outubro de 2026.</p>
+        <p className="nota">Boletins de {periodo(dados.meta)}.</p>
         {poucos && <p className="alerta">São poucos registros. Uma ocorrência a mais ou a menos já muda bastante os números.</p>}
-        {!poucos && comercial && <p className="alerta">Há muito comércio e pouca gente morando aqui. A taxa por morador fica alta porque não conta quem só circula pelo bairro.</p>}
+        {!poucos && comercial && !semTaxa && <p className="alerta">Há muito comércio e pouca gente morando aqui. A taxa por morador fica alta porque não conta quem só circula pelo bairro.</p>}
         <BarrasCrimes b={b} />
-        <table>{cabeca}<tbody>{["crimes", "c_furto", "c_roubo", "c_veiculo", "c_agressao"].map(linha)}</tbody></table>
-        <p className="nota">Taxas por ano para cada mil moradores.</p>
+        {semTaxa ? (
+          <p className="nota">Com menos de {formata(dados.meta.minPopTaxa, "inteiro")} moradores, a taxa por morador distorce a comparação. Por isso, aqui só aparecem os totais.</p>
+        ) : (
+          <>
+            <table>{cabeca}<tbody>{["crimes", "c_furto", "c_roubo", "c_veiculo", "c_agressao"].map(linha)}</tbody></table>
+            <p className="nota">Taxas por ano para cada mil moradores.</p>
+          </>
+        )}
         <Mensal valores={b.mensal} meses={dados.meta.meses} />
-        {variacao !== null && <p>De janeiro a outubro, os crimes {variacao > 0 ? "subiram" : variacao < 0 ? "caíram" : "ficaram iguais"}{variacao !== 0 && ` ${Math.abs(variacao)}%`} de 2025 para 2026.</p>}
+        {variacao !== null && <p>De {mesesComparados(dados.meta)}, os crimes {variacao > 0 ? "subiram" : variacao < 0 ? "caíram" : "ficaram iguais"}{variacao !== 0 && ` ${Math.abs(variacao)}%`} de {dados.meta.comparacao.de} para {dados.meta.comparacao.para}.</p>}
         <h4>Horário das ocorrências</h4>
         <Periodos b={b} />
       </section>
@@ -102,5 +110,5 @@ export default function Bairro({ dados, id, riscos, aoFechar }: { dados: AtlasDa
 
 function Linha({ k, v, r }: { k: string; v: number | null; r: number | null }) {
   const c = CAMADAS[k];
-  return <tr><th scope="row" title={c.explica}>{c.nome}</th><td>{formata(v, c.formato)}</td><td>{formata(r, c.formato)}</td></tr>;
+  return <tr><th scope="row" title={c.explica}>{c.nome}</th><td>{mostra(k, v)}</td><td>{mostra(k, r)}</td></tr>;
 }

@@ -10,8 +10,20 @@ export type Lugar = Valores & {
   periodos: number[];
 };
 
+export type Meta = {
+  meses: string[];
+  localizados: number;
+  porCoordenada: number;
+  minPop: number;
+  minPopTaxa: number;
+  /** Boletins com coordenada e nome em que os dois apontam o mesmo bairro, ou o mesmo ou um vizinho. */
+  nomeIgual: number;
+  nomeVizinho: number;
+  comparacao: { de: number; para: number; meses: number[] };
+};
+
 export type AtlasData = {
-  meta: { meses: string[]; localizados: number; porCoordenada: number; minPop: number };
+  meta: Meta;
   cidade: Lugar;
   bairros: Record<string, Lugar>;
 };

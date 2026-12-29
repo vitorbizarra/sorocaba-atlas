@@ -1,7 +1,7 @@
 import type { AtlasData } from "./types";
 
 export type Formato = "inteiro" | "decimal" | "pct" | "reais" | "variacao";
-export type Camada = { id: string; nome: string; formato: Formato; explica: string; divergente?: boolean };
+export type Camada = { id: string; nome: string; formato: Formato; explica: string; divergente?: boolean; vazio?: string };
 export type Tema = { id: string; nome: string; rampa: string[]; camadas: Camada[] };
 
 const AZUL = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#0f4a96"];
@@ -14,6 +14,7 @@ export const CORTES_DIVERGENTES = [-30, -15, -5, 5, 15, 30];
 export const SEM_DADO = "#d5dbe2";
 export const ZERO = "#eef1f4";
 
+const POUCOS = "poucos moradores";
 const porMil = "Ocorrências por ano para cada mil moradores.";
 
 export const TEMAS: Tema[] = [
@@ -33,16 +34,16 @@ export const TEMAS: Tema[] = [
   {
     id: "crimes", nome: "Crimes", rampa: VERMELHO,
     camadas: [
-      { id: "crimes", nome: "Crimes por mil moradores", formato: "decimal", explica: porMil + " Soma furtos, roubos, veículos, agressões e crimes contra a vida." },
-      { id: "crimes_n", nome: "Total de ocorrências", formato: "inteiro", explica: "Número absoluto no período, sem dividir pela população." },
-      { id: "crimes_var", nome: "Variação de 2025 para 2026", formato: "variacao", divergente: true, explica: "Janeiro a outubro de cada ano. Só aparece em bairros com 50 ou mais registros em 2025." },
-      { id: "c_furto", nome: "Furtos", formato: "decimal", explica: porMil + " Não inclui veículos." },
-      { id: "c_roubo", nome: "Roubos", formato: "decimal", explica: porMil + " Não inclui veículos." },
-      { id: "c_veiculo", nome: "Furto e roubo de veículos", formato: "decimal", explica: porMil },
-      { id: "c_agressao", nome: "Agressões", formato: "decimal", explica: porMil + " Lesão corporal dolosa." },
-      { id: "c_vida", nome: "Crimes contra a vida", formato: "decimal", explica: porMil + " Homicídios, tentativas, latrocínios e lesões seguidas de morte." },
-      { id: "c_transito", nome: "Vítimas no trânsito", formato: "decimal", explica: porMil + " Acidentes com feridos ou mortos registrados em boletim." },
-      { id: "c_drogas", nome: "Drogas e armas", formato: "decimal", explica: porMil + " Reflete onde a polícia atua, e não só onde o crime acontece." },
+      { id: "crimes_n", nome: "Total de ocorrências", formato: "inteiro", explica: "Furtos, roubos, veículos, agressões e crimes contra a vida, sem dividir pela população." },
+      { id: "crimes", nome: "Crimes por mil moradores", formato: "decimal", vazio: POUCOS, explica: porMil + " Soma furtos, roubos, veículos, agressões e crimes contra a vida." },
+      { id: "crimes_var", nome: "Variação de {de} para {para}", formato: "variacao", divergente: true, vazio: "poucos registros", explica: "{meses} de cada ano. Só aparece em bairros com 50 ou mais registros em {de}." },
+      { id: "c_furto", nome: "Furtos", formato: "decimal", vazio: POUCOS, explica: porMil + " Não inclui veículos." },
+      { id: "c_roubo", nome: "Roubos", formato: "decimal", vazio: POUCOS, explica: porMil + " Não inclui veículos." },
+      { id: "c_veiculo", nome: "Furto e roubo de veículos", formato: "decimal", vazio: POUCOS, explica: porMil },
+      { id: "c_agressao", nome: "Agressões", formato: "decimal", vazio: POUCOS, explica: porMil + " Lesão corporal dolosa." },
+      { id: "c_vida", nome: "Crimes contra a vida", formato: "decimal", vazio: POUCOS, explica: porMil + " Homicídios, tentativas, latrocínios e lesões seguidas de morte." },
+      { id: "c_transito", nome: "Vítimas no trânsito", formato: "decimal", vazio: POUCOS, explica: porMil + " Acidentes com feridos ou mortos registrados em boletim." },
+      { id: "c_drogas", nome: "Drogas e armas", formato: "decimal", vazio: POUCOS, explica: porMil + " Reflete onde a polícia atua, e não só onde o crime acontece." },
     ],
   },
   {
@@ -101,6 +102,12 @@ export function formata(v: number | null | undefined, f: Formato): string {
   if (f === "pct") return n1.format(v) + "%";
   if (f === "reais") return "R$ " + n0.format(v);
   return (v > 0 ? "+" : v < 0 ? "−" : "") + n0.format(Math.abs(v)) + "%";
+}
+
+/** Valor pronto para a tela; quando falta, diz por quê. */
+export function mostra(id: string, v: number | null | undefined): string {
+  const c = CAMADAS[id];
+  return v == null ? c.vazio ?? "sem dado" : formata(v, c.formato);
 }
 
 export type Classe = { cor: string; rotulo: string };

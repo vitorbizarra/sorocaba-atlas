@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { AtlasData, Risco } from "@/lib/types";
-import { CAMADAS, PADRAO, SEM_DADO, TEMAS, escala, formata, semAcento } from "@/lib/camadas";
+import { CAMADAS, PADRAO, SEM_DADO, TEMAS, escala, mostra, semAcento } from "@/lib/camadas";
+import { comPeriodo } from "@/lib/periodo";
 import Bairro from "./Bairro";
 import Sobre from "./Sobre";
 
@@ -82,6 +83,7 @@ export default function Atlas() {
 
   if (erro) return <main className="aviso-geral"><p>Os dados não carregaram. Verifique a conexão e recarregue a página.</p></main>;
   const c = CAMADAS[camada];
+  const texto = (s: string) => (dados ? comPeriodo(s, dados.meta) : "");
   const visiveis = todos || busca.trim() ? lista : lista.slice(0, 10);
 
   return (
@@ -99,16 +101,16 @@ export default function Atlas() {
           <legend className="oculto">Dado mostrado no mapa</legend>
           {c.tema.camadas.map((x) => (
             <label key={x.id} data-ativa={x.id === camada || undefined}>
-              <input type="radio" name="camada" checked={x.id === camada} onChange={() => troca(x.id)} />{x.nome}
+              <input type="radio" name="camada" checked={x.id === camada} onChange={() => troca(x.id)} />{x.divergente ? texto(x.nome) : x.nome}
             </label>
           ))}
         </fieldset>
-        <div className="legenda" role="group" aria-label={`Legenda: ${c.nome}`}>
-          <p>{c.explica}</p>
+        <div className="legenda" role="group" aria-label={`Legenda: ${texto(c.nome)}`}>
+          <p>{texto(c.explica)}</p>
           {esc && (
             <ul>
               {esc.classes.map((k) => <li key={k.rotulo}><i style={{ background: k.cor }} />{k.rotulo}</li>)}
-              {esc.temVazio && <li><i style={{ background: SEM_DADO }} />sem dado</li>}
+              {esc.temVazio && <li><i style={{ background: SEM_DADO }} />{c.vazio ?? "sem dado"}</li>}
             </ul>
           )}
         </div>
@@ -134,16 +136,16 @@ export default function Atlas() {
               <label className="oculto" htmlFor="busca">Buscar bairro</label>
               <input id="busca" type="search" placeholder="Buscar bairro" value={busca} onChange={(e) => setBusca(e.target.value)} autoComplete="off" />
               <div className="lista-titulo">
-                <h2>{c.nome}</h2>
+                <h2>{texto(c.nome)}</h2>
                 <button type="button" className="link" onClick={() => setCrescente(!crescente)}>{crescente ? "Menor primeiro" : "Maior primeiro"}</button>
               </div>
-              {dados && !c.divergente && <p className="nota">Sorocaba: {formata(dados.cidade[camada] as number | null, c.formato)}</p>}
+              {dados && !c.divergente && <p className="nota">Sorocaba: {mostra(camada, dados.cidade[camada] as number | null)}</p>}
             </div>
             <ol className="lista">
               {visiveis.map((l) => (
                 <li key={l.id}>
                   <button type="button" onClick={() => escolhe(l.id)}>
-                    <i style={{ background: esc?.cor(l.v) }} /><span>{l.nome}</span><span className="num">{formata(l.v, c.formato)}</span>
+                    <i style={{ background: esc?.cor(l.v) }} /><span>{l.nome}</span><span className="num">{mostra(camada, l.v)}</span>
                     <svg className="seta" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1.5 6 6l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
                   </button>
                 </li>
