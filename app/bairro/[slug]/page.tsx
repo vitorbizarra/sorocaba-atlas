@@ -41,7 +41,7 @@ export default async function Page({ params }: Props) {
           <ul className="vizinhos">{b.vizinhos.map((v) => <li key={v}><Link href={`/bairro/${v}`} prefetch={false}>{dados.bairros[v].nome}</Link></li>)}</ul>
         </section>
       )}
-      <p className="nota rodape">Fontes: Censo 2022 (IBGE), Secretaria da Segurança Pública de São Paulo e Serviço Geológico do Brasil. O contorno do bairro é aproximado. Os limites dos dados estão explicados no <Link href="/">mapa</Link>.</p>
+      <p className="nota rodape">Fontes: Censo 2022 (IBGE), Secretaria da Segurança Pública de São Paulo e Serviço Geológico do Brasil. O contorno do bairro é aproximado. Veja <Link href="/#calculos">como calculamos</Link> e os limites dos dados.</p>
     </main>
   );
 }

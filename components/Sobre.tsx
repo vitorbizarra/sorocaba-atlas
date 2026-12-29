@@ -1,10 +1,12 @@
 import type { Ref } from "react";
-import type { Meta } from "@/lib/types";
+import type { Lugar, Meta } from "@/lib/types";
 import { periodo } from "@/lib/periodo";
 
 const n = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
-export default function Sobre({ ref, meta, sexuais }: { ref: Ref<HTMLDialogElement>; meta?: Meta; sexuais: number | null }) {
+type Props = { ref: Ref<HTMLDialogElement>; meta?: Meta; sexuais: number | null; exemplo?: Lugar };
+
+export default function Sobre({ ref, meta, sexuais, exemplo }: Props) {
   return (
     <dialog ref={ref} className="sobre" aria-labelledby="sobre-titulo" onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
       <div>
@@ -22,8 +24,19 @@ export default function Sobre({ ref, meta, sexuais }: { ref: Ref<HTMLDialogEleme
         <h3>Alagamento e risco</h3>
         <p>As manchas são da carta de suscetibilidade do IPT e do <a href="https://geoportal.sgb.gov.br">Serviço Geológico do Brasil</a>. Elas mostram onde o relevo favorece a inundação de rios e córregos, e não onde já alagou. Alagamento por falha de drenagem na rua pode ficar de fora. As áreas de risco foram vistoriadas em outubro de 2023.</p>
         <p>Em emergência, ligue 199 (Defesa Civil) ou 193 (Bombeiros).</p>
+        <h3 id="calculos">Como calculamos</h3>
+        {meta && <p><strong>Taxa de crimes.</strong> O total soma os {meta.meses.length} meses do período. A taxa é a média de um ano para cada mil moradores do Censo 2022.{exemplo && exemplo.crimes !== null && <Conta b={exemplo} meses={meta.meses.length} />}</p>}
+        <p><strong>O que entra na soma.</strong> Furtos, roubos, veículos, agressões e crimes contra a vida. Vítimas no trânsito, drogas e armas aparecem à parte e não contam no total nem na taxa geral.</p>
+        <p><strong>Cores do mapa.</strong> Nas taxas e médias, cada cor reúne uma quantidade parecida de bairros. O tom mais escuro quer dizer “entre os valores mais altos da cidade”, e não “perigoso”. A variação dos crimes usa faixas fixas, e os totais aparecem em círculos.</p>
+        <p><strong>Renda.</strong> É a média dos setores do Censo no bairro. Setores com mais responsáveis por domicílio pesam mais. O valor é aproximado.</p>
         <form method="dialog"><button type="submit" className="botao">Fechar</button></form>
       </div>
     </dialog>
   );
+}
+
+/** A conta da taxa com números reais, para o leitor poder refazer. */
+function Conta({ b, meses }: { b: Lugar; meses: number }) {
+  const total = b.crimes_n as number;
+  return <> No {b.nome}, são {n.format(total)} ocorrências ÷ {meses} meses × 12 = {n.format((total / meses) * 12)} por ano. Dividindo por {n.format(b.populacao as number)} moradores e multiplicando por mil, a taxa é {n.format(b.crimes as number)}.</>;
 }

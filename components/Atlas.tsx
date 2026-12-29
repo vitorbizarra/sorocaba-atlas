@@ -53,6 +53,13 @@ export default function Atlas() {
       .catch(() => setRiscos([]));
   }, []);
 
+  // vem antes do efeito que reescreve o endereço, porque ele apaga o #calculos
+  useEffect(() => {
+    if (!dados || location.hash !== "#calculos") return;
+    sobre.current?.showModal();
+    document.getElementById("calculos")?.scrollIntoView();
+  }, [dados]);
+
   useEffect(() => {
     if (!dados) return;
     const q = new URLSearchParams();
@@ -194,7 +201,7 @@ export default function Atlas() {
           </>
         )}
       </aside>
-      <Sobre ref={sobre} meta={dados?.meta} sexuais={dados?.cidade.crimes_sexuais_n ?? null} />
+      <Sobre ref={sobre} meta={dados?.meta} sexuais={dados?.cidade.crimes_sexuais_n ?? null} exemplo={dados?.bairros["jardim-leocadia"]} />
     </main>
   );
 }
