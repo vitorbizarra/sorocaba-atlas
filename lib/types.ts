@@ -19,6 +19,8 @@ export type Meta = {
   /** Boletins com coordenada e nome em que os dois apontam o mesmo bairro, ou o mesmo ou um vizinho. */
   nomeIgual: number;
   nomeVizinho: number;
+  /** Endereços em que o nome usado pelos moradores bate com o loteamento da prefeitura, em %. */
+  loteamentos: number;
   comparacao: { de: number; para: number; meses: number[] };
 };
 

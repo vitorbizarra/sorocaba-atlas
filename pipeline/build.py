@@ -28,6 +28,7 @@ def norm(s):
     s = re.sub(r"\b(RES|RESID)\b", "RESIDENCIAL", s)
     s = re.sub(r"\b(CJ|CONJ)\b", "CONJUNTO", s)
     s = re.sub(r"\b(COND)\b", "CONDOMINIO", s)
+    s = re.sub(r"\bSTA\b", "SANTA", re.sub(r"\bSTO\b", "SANTO", s))
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -46,6 +47,7 @@ ALIAS = {
     "PARQUE VITORIA REGIA": "VITORIA REGIA", "LARANJEIRAS": "PARQUE DAS LARANJEIRAS",
     "VILA MINEIRAO": "MINEIRAO", "SAO MARCOS": "JARDIM SAO MARCOS", "JARDIM ITANGUA": "ITANGUA",
     "HABITETO": "CONJUNTO ANA PAULA ELEUTERIO", "VILA NOVA SOROCABA": "NOVA SOROCABA",
+    "JARDIM ARVORE PILUNGO": "JARDIM ANDREA PILUNGO",  # erro do CNEFE; o cadastro da prefeitura diz Andrea
     "JARDIM IPANEMA VILLE": "IPANEMA VILLE", "CAGUACU": "CAGUASSU", "HABITETO ANA PAULA ELEUTERIO": "CONJUNTO ANA PAULA ELEUTERIO",
 }
 suf = re.compile(r" (I{1,3}|IV|V|VI|[1-9])$")
@@ -62,7 +64,24 @@ def canon(l):
 
 cn["bairro"] = cn["loc"].map(canon)
 
-# ------------------------------------------ setor -> bairro (localidade dominante)
+# ------------------------------------------ loteamentos da prefeitura
+# O cadastro grava o nome invertido ("BENTO SAO"), então a comparação ignora a ordem das palavras.
+GENERICO = set("DE DO DA DOS DAS E DI JARDIM VILA VILLA PARQUE BAIRRO RESIDENCIAL CONDOMINIO CONJUNTO HABITACIONAL LOTEAMENTO NUCL HABIT".split())
+NUMERAL = {"I", "II", "III", "IV", "V", "VI", "1", "2", "3", "4", "5"}
+
+
+def chave(nome, numeral=False):
+    return " ".join(sorted(t for t in nome.split() if t not in GENERICO and (numeral or t not in NUMERAL)))
+
+
+lot = gpd.read_file(RAW / "lot/Loteamentos.shp").to_crs(UTM)
+lot = lot.rename(columns={lot.columns[1]: "nome"}).dropna(subset=["nome"])[["nome", "geometry"]]
+lot["geometry"] = shapely.make_valid(lot.geometry.values)
+lot["nome"] = lot.nome.map(norm)
+em_lote = cn[["geometry"]].sjoin(lot, predicate="within")
+cn["lote"] = em_lote[~em_lote.index.duplicated()].nome.reindex(cn.index)
+
+# ------------------------------------------ setor -> bairro (nome dos moradores + loteamento oficial)
 res = cn[cn.COD_ESPECIE == "1"]
 res = pd.concat([res, cn[~cn.CD_SETOR.isin(res.CD_SETOR)]])
 share = res.groupby(["CD_SETOR", "bairro"]).size().rename("n").reset_index()
@@ -75,8 +94,33 @@ for a, b in zip(*pairs):
     if a != b:
         neigh[ids[a]].add(ids[b])
 dom = {s: max(c, key=c.get) for s, c in cand.items()}
-for _ in range(3):  # em setores divididos, prefere o bairro que também aparece ao lado
-    dom = {s: max(c, key=lambda k: c[k] + (0.25 if any(dom.get(v) == k for v in neigh[s]) else 0)) for s, c in cand.items()}
+
+# parcela dos endereços do setor em loteamento com o nome de um bairro já reconhecido
+por_chave = defaultdict(set)
+for b in set(dom.values()):
+    por_chave[chave(b)].add(b)
+rl = res.assign(lb=res.lote.map(lambda x: next(iter(por_chave[chave(x)])) if isinstance(x, str) and len(por_chave.get(chave(x), ())) == 1 else None))
+n_setor = rl.groupby("CD_SETOR").size()
+oficial = defaultdict(dict)
+for (s, b), n in rl.dropna(subset=["lb"]).groupby(["CD_SETOR", "lb"]).size().items():
+    oficial[s][b] = n / n_setor[s]
+comp = rl.dropna(subset=["lb"])
+concorda = (comp.lb == comp.CD_SETOR.map(dom)).mean() * 100
+
+for _ in range(3):
+    novo = {}
+    for s, c in cand.items():
+        maior = max(c, key=c.get)
+        if c[maior] > 0.5 and not any(n > 0.5 for b, n in oficial[s].items() if b != maior):
+            novo[s] = maior  # a maioria dos moradores usa esse nome e a prefeitura não diz o contrário
+            continue
+        ao_lado = {dom.get(v) for v in neigh[s]}
+        # o loteamento só vota em bairro citado no próprio setor ou vizinho: há muitos homônimos na cidade
+        votos = {b: c.get(b, 0) + (oficial[s].get(b, 0) if b in c or b in ao_lado else 0) + (0.25 if b in ao_lado else 0)
+                 for b in {*c, *(oficial[s].keys() & ao_lado)}}
+        novo[s] = max(votos, key=lambda b: (round(votos[b], 6), c.get(b, 0), b))
+    dom = novo
+print(f"loteamentos x nome dos moradores: {concorda:.1f}% dos endereços concordam")
 
 def recorte(path, key):
     """Linhas de Sorocaba de um arquivo nacional do IBGE, guardadas em cache/ porque o original demora a ler."""
@@ -111,6 +155,9 @@ def fill(df):
             for v in neigh[s]:
                 if isinstance(cur[v], str):
                     w[cur[v]] += geom[s].buffer(1).intersection(geom[v]).area
+            citados = {b: x for b, x in w.items() if b in cand.get(s, {})}
+            if citados:  # vizinho que também aparece nos endereços do setor
+                w = Counter(citados)
             if w:
                 df.loc[df.CD_SETOR == s, "bairro"] = w.most_common(1)[0][0]
     return df
@@ -153,8 +200,21 @@ def fragmentos(df):
 
 
 soltos = fragmentos(st)
-print(f"setores em fragmentos distantes: {len(soltos)}, {int(st[st.CD_SETOR.isin(soltos)]['pop'].sum())} moradores")
-st.loc[st.CD_SETOR.isin(soltos), "bairro"] = None
+em_solto = st.CD_SETOR.isin(soltos)
+print(f"setores em fragmentos distantes: {len(soltos)}, {int(st[em_solto]['pop'].sum())} moradores")
+st.loc[em_solto, "bairro"] = None
+# o fragmento vira bairro próprio quando a prefeitura tem um loteamento com nome para ele
+nome_lote = {}
+for s, g_ in res[res.CD_SETOR.isin(soltos)].groupby("CD_SETOR"):
+    v = g_.lote.map(lambda x: chave(x) if isinstance(x, str) else None).value_counts()
+    if len(v) and v.iloc[0] > len(g_) * 0.5 and v.index[0] and v.index[0] not in por_chave:
+        nome_lote[s] = v.index[0]
+cnefe_por_chave = {chave(l): l for l in sorted(locs, key=lambda l: (-len(l), l))}
+for k in sorted(set(nome_lote.values())):
+    m = st.CD_SETOR.isin([s for s, x in nome_lote.items() if x == k])
+    if st[m]["pop"].sum() >= MIN_POP and k in cnefe_por_chave:
+        st.loc[m, "bairro"] = canon(cnefe_por_chave[k])
+        print("  novo bairro pelo loteamento:", cnefe_por_chave[k], int(st[m]["pop"].sum()))
 st = fill(st)
 for b in st.groupby("bairro")["pop"].sum().loc[lambda t: t < MIN_POP].index:
     st.loc[st.bairro == b, "bairro"] = None
@@ -181,7 +241,7 @@ for n, w in [(e["tags"].get("name", ""), 5) for e in osm] + [(x, 1) for x in cr.
 FIX = {norm(w): w for w in """caguaçu sabiá húngares américa andré araucárias abaeté angélica barão bárbara betânia brasilândia cecília
 emília esperança espírito eugênia gonçalves guaíba guarujá independência itanguá jatobá leão leocádia magnólia mineirão união vitória régia
 antônia antão astúrias atílio califórnia carandá chácara chácaras corações éden eleutério haro hortência itapuã joão júlio lúcia olímpia
-pássaros refúgio rosália santo são topázio três além""".split()}
+capitão pássaros refúgio rosália santo são topázio três além""".split()}
 FIX["CAGUASSU"] = "caguaçu"
 LOW = {"DE", "DO", "DA", "DOS", "DAS", "E", "DI"}
 
@@ -327,22 +387,18 @@ j = p.sjoin(polys.reset_index()[["bairro", "geometry"]], predicate="within")
 cr["b"] = j[~j.index.duplicated()].bairro.reindex(cr.index)
 by_coord = cr.b.notna()
 
-# sem coordenada: usa o nome do bairro do boletim. Dicionário: localidades do CNEFE + loteamentos da prefeitura
+# sem coordenada: usa o nome do bairro do boletim. Dicionário: localidades do CNEFE e loteamentos da prefeitura
 name2b = cn.groupby("loc").b.agg(lambda s: s.value_counts().index[0]).to_dict()
-lot = gpd.read_file(RAW / "lot/Loteamentos.shp").to_crs(UTM)
-lot = lot.rename(columns={lot.columns[1]: "nome"}).dropna(subset=["nome"])
-lot["geometry"] = shapely.make_valid(lot.geometry.values)
-lj = gpd.GeoDataFrame(lot[["nome"]], geometry=lot.representative_point()).sjoin(polys.reset_index()[["bairro", "geometry"]], predicate="within")
-for n, b in zip(lj.nome, lj.bairro):
-    name2b.setdefault(norm(n), b)
+lj = gpd.GeoDataFrame(lot[["nome"]], geometry=lot.representative_point(), crs=UTM).sjoin(polys.reset_index()[["bairro", "geometry"]], predicate="within")
 for b in polys.index:
     name2b[b] = b
 keys = list(name2b)
 # "PARQUE RESIDENCIAL X" e "JARDIM GUAIBA I E II" também precisam chegar ao nome sem adornos
 strip = lambda s: re.sub(r"^((JARDIM|VILA|PARQUE|BAIRRO|RESIDENCIAL|CONDOMINIO|CONJUNTO|HABITACIONAL|LOTEAMENTO) )+", "", re.sub(r" I E II$", "", s))
-bare = defaultdict(set)
-for k in keys:
-    bare[strip(k)].add(name2b[k])
+bare, bare_num = defaultdict(set), defaultdict(set)
+for k, b in [*name2b.items(), *zip(lj.nome, lj.bairro)]:
+    bare[chave(k)].add(b)
+    bare_num[chave(k, True)].add(b)
 cache = {}
 
 
@@ -352,8 +408,9 @@ def by_name(raw):
     n = norm(raw)
     if n not in cache:
         r = name2b.get(n) or name2b.get(canon(n)) or name2b.get(strip(n))
-        if not r and len(bare.get(strip(n), ())) == 1:
-            r = next(iter(bare[strip(n)]))
+        for tab, k in ((bare_num, chave(n, True)), (bare, chave(re.sub(r" I E II$", "", n)))):
+            if not r and k and len(tab.get(k, ())) == 1:
+                r = next(iter(tab[k]))
         if not r:
             m = difflib.get_close_matches(n, keys, 1, 0.9)
             r = name2b[m[0]] if m else None
@@ -454,7 +511,7 @@ cidade = {
     **detail(None, G, cr.index == cr.index), "crimes_sexuais_n": sexual_n,
 }
 meta = {"meses": [f"{a}-{m:02d}" for a, m in MESES], "localizados": r1(located.mean() * 100), "porCoordenada": r1(by_coord.mean() * 100), "minPop": MIN_POP,
-        "minPopTaxa": MIN_POP_TAXA, "nomeIgual": r1(nome_igual, 0), "nomeVizinho": r1(nome_vizinho, 0),
+        "minPopTaxa": MIN_POP_TAXA, "nomeIgual": r1(nome_igual, 0), "nomeVizinho": r1(nome_vizinho, 0), "loteamentos": r1(concorda, 0),
         "comparacao": {"de": ANO_A, "para": ANO_B, "meses": MESES_CMP}}
 
 cov = shapely.coverage_simplify(shapely.set_precision(polys.geometry.values, 0.5), 12)

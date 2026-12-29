@@ -10,7 +10,7 @@ export default function Sobre({ ref, meta, sexuais }: { ref: Ref<HTMLDialogEleme
       <div>
         <h2 id="sobre-titulo">Fontes e limites dos dados</h2>
         <h3>Os bairros</h3>
-        <p>O IBGE não tem limites oficiais de bairro para Sorocaba. Aqui, cada setor do Censo entrou no bairro mais citado nos endereços dele. Os contornos são aproximados e podem diferir do uso local. Áreas com menos de {meta?.minPop ?? 400} moradores foram somadas ao vizinho.</p>
+        <p>O IBGE não tem limites oficiais de bairro para Sorocaba. Aqui, cada setor do Censo entrou no bairro mais citado nos endereços dele, conferido com o <a href="https://planejamento.sorocaba.sp.gov.br/mapas-camadas-simples-consulta/">mapa de loteamentos da prefeitura</a>.{meta && ` Os dois concordam em ${n.format(meta.loteamentos)}% dos endereços que deu para comparar.`} Os contornos são aproximados e podem diferir do uso local. Áreas com menos de {meta?.minPop ?? 400} moradores foram somadas ao vizinho.</p>
         <h3>População, renda e estrutura</h3>
         <p>Censo Demográfico 2022, <a href="https://www.ibge.gov.br/estatisticas/sociais/populacao/22827-censo-demografico-2022.html">IBGE</a>. Escolas, locais de saúde, templos e obras vêm do cadastro de endereços do mesmo Censo. O bairro pode ter mudado desde então.</p>
         <h3>Crimes</h3>
